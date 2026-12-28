@@ -1,0 +1,185 @@
+<Window x:Class="WiseScada.TiaImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TIA Projesinden Tagları Aktar"
+        Width="980" Height="540"
+        MinWidth="820" MinHeight="430"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgWindow}"
+        Foreground="{DynamicResource TextMain}"
+        FontFamily="Segoe UI, Inter, -apple-system, sans-serif">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource BorderHeader}" BorderThickness="0,0,0,1" Padding="12,7">
+            <DockPanel>
+                <TextBlock x:Name="TxtSubHint" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextHeaderMuted}" Text="Yalnızca sağdaki seçilen etiketler taslağa aktarılır"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#0E74B0" CornerRadius="4" Width="22" Height="22" Margin="0,0,8,0">
+                        <TextBlock Text="⇄" Foreground="White" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="LblTitle" Text="TIA Projesinden Tagları Aktar" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource TextHeader}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="{DynamicResource BgSubHeader}" BorderBrush="{DynamicResource BorderHeader}" BorderThickness="0,0,0,1" Padding="12,6">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="LblSession" Text="TIA Oturumu:" Foreground="{DynamicResource TextMuted}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="CmbSessions" Width="250" Height="26" FontSize="11.5" Margin="0,0,8,0"/>
+                <TextBlock x:Name="LblPlc" Text="PLC:" Foreground="{DynamicResource TextMuted}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <ComboBox x:Name="CmbPlcs" Width="140" Height="26" FontSize="11.5" Margin="0,0,8,0"/>
+                <TextBlock x:Name="LblPlcIp" Text="PLC IP:" Foreground="{DynamicResource TextMuted}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBox x:Name="TxtPlcIp" Width="108" Height="26" FontSize="11.5" VerticalContentAlignment="Center" Text="192.168.0.1" Margin="0,0,8,0"/>
+                <Button x:Name="BtnScan" Height="26" Style="{DynamicResource SlateToolButton}" Content="↻ Tara" Padding="9,2" Margin="0,0,5,0"/>
+                <Button x:Name="BtnRead" Height="26" Style="{DynamicResource PrimaryBlueButton}" Content="PLC Oku" Padding="11,2"/>
+            </WrapPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,0,0,1" Padding="12,6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,5">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="LblSource" Text="Kaynak:" Foreground="{DynamicResource TextMuted}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="CmbSource" Width="210" Height="25" FontSize="11.5" Margin="0,0,12,0"/>
+                        <TextBlock x:Name="LblSearch" Text="Ara:" Foreground="{DynamicResource TextMuted}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtSearch" Width="230" Height="25" FontSize="11.5" VerticalContentAlignment="Center" Margin="0,0,12,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <CheckBox x:Name="ChkOnlyNew" Content="Sadece yeni" Foreground="{DynamicResource TextMain}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <CheckBox x:Name="ChkOnlyAccessible" Content="Sadece erişilebilir" Foreground="{DynamicResource TextMain}" FontSize="11.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Grid.Row="1">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnSelectVisible" Style="{DynamicResource SlateToolButton}" Content="☑ Görünenleri Seç" Padding="8,2" FontSize="11" Margin="0,0,6,0"/>
+                        <Button x:Name="BtnUnselectVisible" Style="{DynamicResource SlateToolButton}" Content="☐ Görünenleri Kaldır" Padding="8,2" FontSize="11" Margin="0,0,6,0"/>
+                        <Button x:Name="BtnClearSelection" Style="{DynamicResource SlateToolButton}" Content="✕ Seçimi Temizle" Padding="8,2" FontSize="11"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtCounts" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Text="Seçili: 0 · Görünen: 0 · Toplam: 0"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="10,6,10,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.45*" MinWidth="470"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="1*" MinWidth="330"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,0,0,1" Padding="8,4">
+                        <TextBlock x:Name="LblLeftTitle" Text="Seçim Listesi" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextMain}"/>
+                    </Border>
+                    <DataGrid x:Name="DgTags" Grid.Row="1"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              SelectionMode="Extended"
+                              SelectionUnit="FullRow"
+                              EnableRowVirtualization="True"
+                              EnableColumnVirtualization="False"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              MinRowHeight="24"
+                              FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn x:Name="ColSelect" Header="Seç" Width="38" MinWidth="36">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanSelect}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:Name="ColTiaName" Header="TIA Adı" Binding="{Binding TiaName}" IsReadOnly="True" Width="1.4*" MinWidth="120"/>
+                            <DataGridTextColumn x:Name="ColSource" Header="Kaynak" Binding="{Binding Source}" IsReadOnly="True" Width="1.05*" MinWidth="95"/>
+                            <DataGridTextColumn x:Name="ColAddress" Header="Adres" Binding="{Binding DisplayAddress}" IsReadOnly="True" Width="92" MinWidth="80"/>
+                            <DataGridTextColumn x:Name="ColTiaType" Header="Tip" Binding="{Binding TiaType}" IsReadOnly="True" Width="50" MinWidth="44"/>
+                            <DataGridTemplateColumn x:Name="ColStatus" Header="Wise Durumu" Width="1.25*" MinWidth="118">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}"
+                                                   VerticalAlignment="Center" Padding="4,0"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"/>
+
+            <Border Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,0,0,1" Padding="8,4">
+                        <DockPanel>
+                            <TextBlock x:Name="LblRightCount" DockPanel.Dock="Right" Text="0" FontWeight="Bold" FontSize="11.5" Foreground="#059669" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="LblRightTitle" Text="Seçilenler (Aktarılacak)" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="DgSelected" Grid.Row="1"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              EnableRowVirtualization="True"
+                              EnableColumnVirtualization="False"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              MinRowHeight="24"
+                              FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn x:Name="ColWiseName" Header="Wise Adı" Binding="{Binding WiseName, UpdateSourceTrigger=PropertyChanged}" Width="1.4*" MinWidth="110"/>
+                            <DataGridTextColumn x:Name="ColSelAddress" Header="Adres" Binding="{Binding DisplayAddress}" IsReadOnly="True" Width="88" MinWidth="74"/>
+                            <DataGridComboBoxColumn x:Name="ColWiseType" Header="Tip" SelectedItemBinding="{Binding WiseType, UpdateSourceTrigger=PropertyChanged}" Width="62" MinWidth="56"/>
+                            <DataGridTextColumn x:Name="ColAction" Header="İşlem" Binding="{Binding ActionText}" IsReadOnly="True" Width="62" MinWidth="54"/>
+                            <DataGridTemplateColumn x:Name="ColRemove" Header="" Width="30" MinWidth="28">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="✕" Click="RemoveRow_Click" Padding="2,0" FontSize="10.5"
+                                                Style="{DynamicResource MiniThemeButton}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="4" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource BorderHeader}" BorderThickness="0,1,0,0" Padding="12,7">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnClose" Style="{DynamicResource SlateToolButton}" Content="Kapat" Padding="14,5" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnImport" Style="{DynamicResource SuccessGreenButton}" Content="Seçilenleri Taslağa Aktar" Padding="14,5" IsEnabled="False"/>
+                </StackPanel>
+                <TextBlock x:Name="TxtStatus" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Text="Başlamak için TIA oturumu seçip PLC Oku tıklayın."/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

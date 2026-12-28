@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>WiseScada</RootNamespace>
+    <AssemblyTitle>Wise Scada MCP Server (non official)</AssemblyTitle>
+    <Product>Wise Scada MCP Server (non official)</Product>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="App.cs;MainWindow.xaml.cs;TiaImportWindow.xaml.cs;InstructionWindow.xaml.cs;Services/*.cs"/>
+    <Page Include="MainWindow.xaml;TiaImportWindow.xaml;InstructionWindow.xaml;ActionButtons.xaml"/>
+    <Reference Include="System.Windows.Forms"/>
+    <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\Microsoft.CodeAnalysis.dll</HintPath></Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference>
+    <Reference Include="System.Collections.Immutable"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Collections.Immutable.dll</HintPath></Reference>
+    <Reference Include="System.Memory"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Memory.dll</HintPath></Reference>
+    <Reference Include="System.Threading.Tasks.Extensions"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Threading.Tasks.Extensions.dll</HintPath></Reference>
+    <Reference Include="System.Reflection.Metadata"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Reflection.Metadata.dll</HintPath></Reference>
+    <Reference Include="System.Buffers"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Buffers.dll</HintPath></Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Runtime.CompilerServices.Unsafe.dll</HintPath></Reference>
+    <Reference Include="System.Numerics.Vectors"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\System.Numerics.Vectors.dll</HintPath></Reference>
+    <Reference Include="System.Net.Http"/>
+    <Reference Include="Microsoft.CSharp"/>
+    <Reference Include="System.Drawing;System.IO.Compression;System.IO.Compression.FileSystem;System.Xml.Linq"/>
+    <EmbeddedResource Include="Guide.txt" LogicalName="Guide.txt"/>
+    <EmbeddedResource Include="Tools.json" LogicalName="Tools.json"/>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>
+    <ProjectReference Include="TiaReader\TiaReader.csproj" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+  <Target Name="CopyTiaReader" AfterTargets="Build">
+    <ItemGroup>
+      <TiaReaderFiles Include="TiaReader\bin\$(Configuration)\$(TargetFramework)\WiseScada.TiaReader.exe" Condition="Exists('TiaReader\bin\$(Configuration)\$(TargetFramework)\WiseScada.TiaReader.exe')"/>
+      <TiaReaderFiles Include="TiaReader\bin\$(Configuration)\$(TargetFramework)\WiseScada.TiaReader.exe.config" Condition="Exists('TiaReader\bin\$(Configuration)\$(TargetFramework)\WiseScada.TiaReader.exe.config')"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(TiaReaderFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" Condition="'@(TiaReaderFiles)' != ''"/>
+  </Target>
+</Project>

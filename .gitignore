@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+OrnekProje/
+.help/
+generated/
+backups/
+.dashboard/
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+*.llc
+*.zip
+*.exe
+*.dll
+*.pdb
+.env
+.env.*
+*.pfx
+*.key
+*_yedek*/
+*.bin
+*.wscada
+!TestFixture/Ornek Proje/*.bin
+!TestFixture/Ornek Proje/*.wscada
+ProjectHistory.bin
+/Legacy/
+/yaplilacaklr.txt
+/GitHub-Source/
