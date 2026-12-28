@@ -2,6 +2,8 @@
 
 [English](README.md) · **Türkçe**
 
+**Yalnızca ticari olmayan kullanım.** [Türkçe lisans](LICENSE.tr.md) · [İngilizce asıl metin](LICENSE)
+
 Wise SCADA projelerini düzenlemek için geliştirilmiş, resmi olmayan bir Windows uygulaması ve Model Context Protocol (MCP) sunucusudur. Ekranları ve etiketleri inceleyebilir, değişiklikleri çalışma kopyasında hazırlayıp kaydetmeden önce karşılaştırabilirsiniz.
 
 **Windows x64** · **WPF / .NET Framework 4.8** · **40 MCP aracı** · **10 beceri kaynağı**
@@ -71,4 +73,4 @@ Release derlemesinde uyarılar hata sayılır. Testler editör bileşenlerini, g
 
 ## Lisans
 
-TIAgent’tan uyarlanan arayüz için [LICENSE-TIAgent.txt](LICENSE-TIAgent.txt) geçerlidir. Projenin tamamı için lisans belirtilmemiştir. Wise SCADA, ilgili kütüphaneler ve TIA Portal ayrı kurulur.
+Özgün ve değiştirilmiş sürümler yalnızca ücretsiz ve aynı lisansla dağıtılabilir. Satış, ücretli hizmetlere dahil etme ve ticari faaliyetlerde şirket içi kullanım yasaktır. Özel değişiklikleri yayımlamak zorunlu değildir. TIAgent kaynaklı bölümlerin [ayrı lisansı](LICENSE-TIAgent.txt) korunur. Wise SCADA ve TIA Portal ayrı kurulur.

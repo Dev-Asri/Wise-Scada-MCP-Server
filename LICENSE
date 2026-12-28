@@ -1,0 +1,36 @@
+Wise SCADA MCP Server Noncommercial License 1.0
+Copyright (c) 2026 Wise SCADA MCP Server contributors
+
+1. Scope
+This license covers original code, documentation and media in this repository
+and the covered portions of any source or binary version (the Work).
+Separately licensed material, including the TIAgent portions identified in
+LICENSE-TIAgent.txt, retains its own terms. This license does not restrict
+rights independently granted under those terms or by mandatory law.
+
+2. Permission
+Subject to these conditions, each rights holder grants you a worldwide,
+royalty-free, nonexclusive license to use, copy, study, modify and distribute
+the Work solely for noncommercial purposes. You may keep modifications private.
+
+3. No commercial use
+You may not use the Work, unchanged or modified, for commercial advantage
+or monetary compensation. This includes internal use in commercial operations,
+paid client projects, selling or renting copies, paid hosting, subscriptions,
+and bundling the Work with paid products or services. You may not require
+payment, a purchase, a donation or other consideration for access or delivery.
+
+4. Free redistribution on the same terms
+If you distribute the Work in whole or in part, in source or binary form,
+with or without modifications, you must:
+- provide it at no charge and license the covered Work and your modifications
+  to it to every recipient under this same license, without extra restrictions,
+- include this license and preserve copyright and applicable third-party notices,
+- clearly identify modifications and their dates.
+You need not publish private changes or provide source with a binary.
+
+5. Termination and disclaimer
+Permission ends automatically upon breach. Rights not granted are reserved.
+To the extent permitted by law, the Work is supplied as is, without warranties
+of any kind. The authors and rights holders disclaim liability for losses or
+damage arising from its use. The English text governs if translations differ.

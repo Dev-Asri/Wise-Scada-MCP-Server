@@ -2,6 +2,8 @@
 
 **English** · [Türkçe](README.tr.md)
 
+**Noncommercial use only.** [License](LICENSE) · [Türkçe](LICENSE.tr.md)
+
 An unofficial Windows desktop app and Model Context Protocol (MCP) server for editing Wise SCADA projects. Inspect tags and screens, prepare changes in a working copy, and review the differences before saving.
 
 **Windows x64** · **WPF / .NET Framework 4.8** · **40 MCP tools** · **10 skill resources**
@@ -63,4 +65,4 @@ The suite builds Release with warnings treated as errors, checks editor componen
 
 ## Licensing
 
-The adapted TIAgent interface is covered by [LICENSE-TIAgent.txt](LICENSE-TIAgent.txt). No project-wide license has been specified. Wise SCADA, its libraries and TIA Portal are separate installations.
+Redistribute original or modified copies only at no charge under the same terms. Sales, paid services and internal use in commercial operations are prohibited. Private changes need not be published. TIAgent portions retain their [separate license](LICENSE-TIAgent.txt). Wise SCADA and TIA Portal are separate installations.
