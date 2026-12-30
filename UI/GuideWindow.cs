@@ -49,7 +49,7 @@ namespace WiseScada
             int previous = topics.IndexOf(Current);
             technicalWindow?.Close();
             english = en;
-            Title = Heading.Text = L("Wise SCADA  ·  Help and examples");
+            Title = Heading.Text = App.Caption(L("Wise SCADA  ·  Help and examples"));
             Hint.Text = L("F1  Help     Ctrl+F  Search     Enter  Browse results     Esc  Close");
             Search.ToolTip = SearchLabel.Text = L("Search menus, commands or examples");
             System.Windows.Automation.AutomationProperties.SetName(Search, SearchLabel.Text);

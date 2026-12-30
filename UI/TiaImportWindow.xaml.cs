@@ -114,7 +114,7 @@ public partial class TiaImportWindow : Window
 
     void ApplyLabels()
     {
-        Title=L("Import Tags from TIA Project");
+        Title=App.Caption(L("Import Tags from TIA Project"));
         LblTitle.Text=Title;
         TxtSubHint.Text=L("Only selected tags on the right are staged into the draft");
         LblSession.Text=L("TIA Session:");

@@ -39,7 +39,7 @@ namespace WiseScada
         {
             if ((catalog != null && instructionsEnglish == english)) return;
             instructionsEnglish = english;
-            Title = IText("Prepare Instruction");
+            Title = App.Caption(IText("Prepare Instruction"));
             SearchLabel.Text = IText("Search instructions or skills");
             DraftLabel.Text = IText("Instruction draft");
             InstructionHeading.Text = IText("Instruction library");

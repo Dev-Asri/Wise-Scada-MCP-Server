@@ -1,5 +1,7 @@
 # MCP tool reference
 
+> Wise SCADA is a product of Fultek. Wise SCADA MCP Server (Unofficial) is an independent project with no official affiliation with Fultek or the Wise SCADA team. Fultek does not develop, endorse or support this project.
+
 [README](../README.md) · [Operator guide](guide.md) · [JSON Schema](../Resources/Tools.json)
 
 A dash means no required argument in the schema. Some operations need additional values depending on context. Check the current draft and project before any write.

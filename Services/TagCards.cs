@@ -238,7 +238,7 @@ internal sealed partial class TagView
                         HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
                     var index=code.IndexOf("\""+item["name"]+"\"",StringComparison.Ordinal);
                     text.Loaded+=(_,_)=>{if(index>=0){text.Focus();text.Select(index,((string)item["name"]).Length+2);text.ScrollToLine(text.GetLineIndexFromCharacterIndex(index));}};
-                    new Window{Owner=this,Title=script,Width=800,Height=510,Content=text,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog();
+                    new Window{Owner=this,Title=App.Caption(script),Width=800,Height=510,Content=text,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog();
                 });
             if((string)item["status"] is "empty" or "review" or "undefined" or "unknown")
                 Add(UiText("Open repair suggestions"),()=>{

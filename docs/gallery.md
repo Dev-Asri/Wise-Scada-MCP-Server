@@ -1,5 +1,7 @@
 # Screenshots
 
+> Wise SCADA is a product of Fultek. Wise SCADA MCP Server (Unofficial) is an independent project with no official affiliation with Fultek or the Wise SCADA team. Fultek does not develop, endorse or support this project.
+
 [README](../README.md) · [Operator guide](guide.md)
 
 ### 1. Draft selection

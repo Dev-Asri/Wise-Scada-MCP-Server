@@ -14,7 +14,8 @@ public partial class HelpWindow : Window
         Width=Math.Min(Width,SystemParameters.WorkArea.Width);
         Height=Math.Min(Height,SystemParameters.WorkArea.Height);
         string L(string text, params object[] args) => Localized(english, text, args);
-        Title=TxtHeaderSubtitle.Text=L("Technical information and AI protocols");
+        TxtHeaderSubtitle.Text=L("Technical information and AI protocols");
+        Title=App.Caption(TxtHeaderSubtitle.Text);
         TxtFooterInfo.Text="Asri Akdeniz · asriakdeniz@gmail.com · www.asriakdeniz.com";
         BtnClose.Content=L("Close");
         BtnClose.Click+=(_,_)=>Close();

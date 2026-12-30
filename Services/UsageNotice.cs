@@ -25,7 +25,7 @@ internal sealed class UsageNotice : Window
     }
     internal UsageNotice(string path)
     {
-        Title="Wise SCADA MCP Server  ·  "+UiText("Terms of use");Width=Math.Min(625,SystemParameters.WorkArea.Width);
+        Title="Wise SCADA MCP Server (Unofficial)  ·  "+UiText("Terms of use");Width=Math.Min(625,SystemParameters.WorkArea.Width);
         SizeToContent=SizeToContent.Height;MaxHeight=SystemParameters.WorkArea.Height;
         ResizeMode=ResizeMode.NoResize;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         var main=new DockPanel{Background=Brushes.White};
@@ -61,7 +61,7 @@ internal sealed class UsageNotice : Window
         void RefreshNotice()
         {
             string Label(string text)=>Localized(language.SelectedIndex==0,text);
-            Title="Wise SCADA MCP Server  ·  "+Label("Terms of use");
+            Title="Wise SCADA MCP Server (Unofficial)  ·  "+Label("Terms of use");
             head.Text=Label("Before using this application");
             question.Text=Label("Do you accept these terms?");
             note.Text=Label("Only your acceptance is stored in this Windows account. Declining closes the app and displays this notice again next time.");

@@ -282,7 +282,7 @@ public partial class MainWindow : Window
     {
         if(busy||ws.ExplicitRoot)return;
         var dlg=new Microsoft.Win32.OpenFileDialog{
-            Title=L("Select Wise SCADA Project"),
+            Title=App.Caption(L("Select Wise SCADA Project")),
             Filter="Wise SCADA (*.wscada)|*.wscada",
             CheckFileExists=true
         };

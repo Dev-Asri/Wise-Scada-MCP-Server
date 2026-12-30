@@ -35,8 +35,9 @@ internal static class AppDialog
         string primaryLabel = null,
         string secondaryLabel = null)
     {
+        title = App.Caption(title);
         if (Application.Current == null)
-            return MessageBox.Show(message ?? "", title ?? "Wise SCADA MCP Server", buttons, icon);
+            return MessageBox.Show(message ?? "", title, buttons, icon);
 
         bool dark = DarkMode;
         var (accentHex, badgeBgHex, glyph) = icon switch
@@ -61,7 +62,7 @@ internal static class AppDialog
         var result = buttons == MessageBoxButton.OK ? MessageBoxResult.OK : MessageBoxResult.Cancel;
         var win = new Window
         {
-            Title = string.IsNullOrWhiteSpace(title) ? "Wise SCADA MCP Server" : title,
+            Title = title,
             WindowStyle = WindowStyle.None,
             AllowsTransparency = true,
             Background = Brushes.Transparent,

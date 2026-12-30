@@ -122,7 +122,7 @@ internal sealed class BulkWindow : Window
         var project=ws.ViewProject(draft,out bool conflict);
         stamp=Revision(project.Data);
         fields=project.SearchFields();
-        Title=UiText("Find and replace  ·  ")+(draft?UiText("Draft"):UiText("Original"));
+        Title=App.Caption(UiText("Find and replace  ·  ")+(draft?UiText("Draft"):UiText("Original")));
         Width=Math.Min(1180,SystemParameters.WorkArea.Width);Height=Math.Min(760,SystemParameters.WorkArea.Height);
         MinWidth=770;MinHeight=540;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         var panel=new DockPanel{Margin=new Thickness(14),Background=Brushes.WhiteSmoke};Content=panel;
@@ -252,7 +252,7 @@ internal sealed class BulkWindow : Window
             status.Text=hits.Count==0?UiText("No matches found."):UiText("Select editable rows to preview. Double-click to inspect a single result.");
             return;
         }
-        var window=new Window{Owner=this,Title=Applied>0?UiText("Change report"):UiText("Preview changes · Draft unchanged"),
+        var window=new Window{Owner=this,Title=App.Caption(Applied>0?UiText("Change report"):UiText("Preview changes · Draft unchanged")),
             Width=Math.Min(990,SystemParameters.WorkArea.Width),Height=Math.Min(600,SystemParameters.WorkArea.Height),
             WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var panel=new DockPanel{Margin=new Thickness(12)};

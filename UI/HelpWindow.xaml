@@ -1,7 +1,7 @@
 <Window x:Class="WiseScada.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Wise SCADA MCP Server — asriakdeniz@gmail.com — Help and protocols"
+        Title="Wise SCADA MCP Server (Unofficial) — asriakdeniz@gmail.com — Help and protocols"
         Width="860" Height="740"
         MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterScreen"
@@ -23,7 +23,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Wise SCADA MCP Server — asriakdeniz@gmail.com"
+                    <TextBlock Text="Wise SCADA MCP Server (Unofficial) — asriakdeniz@gmail.com"
                                Foreground="{DynamicResource TextMain}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtHeaderSubtitle"
                                Text=""

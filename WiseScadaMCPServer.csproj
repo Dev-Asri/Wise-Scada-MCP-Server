@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <Version>1.0.1</Version>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources/WiseScada.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <RootNamespace>WiseScada</RootNamespace>
-    <AssemblyTitle>Wise Scada MCP Server (non official)</AssemblyTitle>
-    <Product>Wise Scada MCP Server (non official)</Product>
+    <AssemblyTitle>Wise SCADA MCP Server (Unofficial)</AssemblyTitle>
+    <Product>Wise SCADA MCP Server (Unofficial)</Product>
     <EnableDefaultItems>false</EnableDefaultItems>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>

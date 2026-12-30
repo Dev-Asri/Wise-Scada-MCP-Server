@@ -1,5 +1,7 @@
 # Ekran görüntüleri
 
+> Wise SCADA, Fultek firmasına ait bir üründür. Wise SCADA MCP Server (Unofficial) bağımsız bir projedir. Fultek veya Wise SCADA ekibiyle resmî ya da kurumsal bir bağı yoktur. Fultek bu projeyi geliştirmez, onaylamaz veya desteklemez.
+
 [README](../README.tr.md) · [Kullanım kılavuzu](guide.tr.md)
 
 ### 1. Taslak seçimi

@@ -58,7 +58,7 @@ internal sealed partial class RepairWindow : Window
     {
         ws=workspace;root=ws.Root;
         if(ws.PanelDraft==true)inspectDraft.IsChecked=true;
-        Title=UiText("Project and tag audit");
+        Title=App.Caption(UiText("Project and tag audit"));
         Width=1090;Height=700;MinWidth=780;MinHeight=520;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Background=Brushes.WhiteSmoke;
         var panel=new DockPanel();Content=panel;
@@ -232,7 +232,7 @@ internal sealed partial class RepairWindow : Window
         await Task.Run(()=>ws.Call("apply_project_fixes",args));
         var changes=string.Join("\n",chosen.Select(r=>$"{r.Screen} / {r.Name}   {(r.Current==""?UiText("(empty)"):r.Current)} → {r.Target}"));
         notice.Text=UiText("Preflight passed. No draft changes yet.");
-        var confirm=new Window{Owner=this,Title=UiText("Draft changes"),Width=610,Height=360,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var confirm=new Window{Owner=this,Title=App.Caption(UiText("Draft changes")),Width=610,Height=360,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var body=new DockPanel{Margin=new Thickness(14)};confirm.Content=body;
         var ok=new Button{Content=UiText("Confirm and add to draft"),Padding=new Thickness(14,7,14,7),Margin=new Thickness(4)};
         var cancel=new Button{Content=UiText("Cancel"),IsCancel=true,Margin=new Thickness(4),Padding=new Thickness(12,7,12,7)};

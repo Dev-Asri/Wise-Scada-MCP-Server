@@ -7,6 +7,12 @@ internal static class App
 {
     [DllImport("kernel32.dll")]static extern IntPtr GetStdHandle(int handle);
     [DllImport("kernel32.dll")]static extern uint GetFileType(IntPtr handle);
+    internal static string Caption(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) title = "Wise SCADA MCP Server";
+        return title.Contains("(Unofficial)") ? title : title + " (Unofficial)";
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -67,7 +73,7 @@ internal static class App
             {
                 using var err=new StreamWriter(Console.OpenStandardError(),Utf);err.WriteLine(e);
             }
-            else MessageBox.Show(e.ToString(),"Wise Scada MCP Server (non official)");
+            else MessageBox.Show(e.ToString(),"Wise SCADA MCP Server (Unofficial)");
             return 1;
         }
     }

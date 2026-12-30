@@ -1,5 +1,7 @@
 # MCP araç dizini
 
+> Wise SCADA, Fultek firmasına ait bir üründür. Wise SCADA MCP Server (Unofficial) bağımsız bir projedir. Fultek veya Wise SCADA ekibiyle resmî ya da kurumsal bir bağı yoktur. Fultek bu projeyi geliştirmez, onaylamaz veya desteklemez.
+
 [README](../README.tr.md) · [Kullanım kılavuzu](guide.tr.md) · [JSON Schema](../Resources/Tools.json)
 
 Çizgi, şemada zorunlu parametre bulunmadığını gösterir. İşleme göre ek değer gerekebilir. Yazmadan önce güncel taslağı ve projeyi doğrulayın.

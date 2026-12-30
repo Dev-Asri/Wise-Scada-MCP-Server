@@ -50,7 +50,7 @@ internal sealed class DraftChoice : Window
     }
     public DraftChoice(Workspace ws)
     {
-        Title=UiText("Pending draft found");Width=735;SizeToContent=SizeToContent.Height;
+        Title=App.Caption(UiText("Pending draft found"));Width=735;SizeToContent=SizeToContent.Height;
         WindowStartupLocation=WindowStartupLocation.CenterOwner;ResizeMode=ResizeMode.NoResize;
         var disk=ws.Disk();var original=new Project(disk);
         string manifest=File.ReadAllText(ws.DraftPath);
@@ -103,7 +103,7 @@ internal sealed class DraftChoice : Window
                     Text=string.Join(Environment.NewLine,list),IsReadOnly=true,Padding=new Thickness(10),
                     VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto}});
             }
-            new Window{Title=UiText("Original → Draft"),Owner=this,Width=720,Height=510,Content=tabs,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog();
+            new Window{Title=App.Caption(UiText("Original → Draft")),Owner=this,Width=720,Height=510,Content=tabs,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog();
         },valid);
     }
 }

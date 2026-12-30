@@ -75,7 +75,7 @@ internal sealed class Mcp(Workspace ws)
             case "initialize":
                 var version=(string)p["protocolVersion"];
                 return new{protocolVersion=version is "2024-11-05" or "2025-03-26" or "2025-06-18" or "2025-11-25"?version:"2025-06-18",
-                    serverInfo=new{name="Wise Scada MCP Server (non official)",version="1.0.0"},capabilities=new{tools=new{},resources=new{}}};
+                    serverInfo=new{name="Wise SCADA MCP Server (Unofficial)",version="1.0.1"},capabilities=new{tools=new{},resources=new{}}};
             case "ping":return new{};
             case "tools/list":return new{tools=Schema.LocalizedTools()};
             case "tools/call":return Invoke(p);

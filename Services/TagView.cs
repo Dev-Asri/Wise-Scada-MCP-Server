@@ -68,7 +68,7 @@ internal sealed partial class TagView : Window
         draft.IsChecked=useDraft;
         original.IsChecked=!useDraft;
         ws=workspace;root=ws.Root;
-        Title=UiText("Tag monitor · ")+Path.GetFileName(root);
+        Title=App.Caption(UiText("Tag monitor · ")+Path.GetFileName(root));
         Width=Math.Min(1250,SystemParameters.WorkArea.Width);Height=Math.Min(760,SystemParameters.WorkArea.Height);MinWidth=720;MinHeight=380;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         var panel=new DockPanel{Background=Brushes.WhiteSmoke};
         var tools=new WrapPanel{Margin=new Thickness(10)};
@@ -249,7 +249,7 @@ internal sealed partial class TagView : Window
         }
         foreach(var item in items)Badge(preview,item,Bounds(item));
         HighlightMatches();
-        Title=UiText("Tag monitor · ")+Path.GetFileName(root);
+        Title=App.Caption(UiText("Tag monitor · ")+Path.GetFileName(root));
         if(draftConflict){Title+=UiText(" · Draft only");info.Text=ConflictText;}
         if(focus==null||focusPage!=(string)page["name"])return;
         var selected=items.FirstOrDefault(x=>(string)x["name"]==focus);
