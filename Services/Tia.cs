@@ -43,19 +43,19 @@ internal sealed class Tia(Workspace ws)
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"WiseScada.TiaReader.exe"),
             Path.Combine(ws.Home,"TiaReader","bin","Release","net48","WiseScada.TiaReader.exe")})
             if(File.Exists(path))return path;
-        throw new InvalidDataException("WiseScada.TiaReader.exe bulunamadı");
+        throw new InvalidDataException("WiseScada.TiaReader.exe not found");
     }
 
     static long ProcessStamp(int pid)
     {
-        Require(pid>0,"Geçersiz TIA Portal PID");
+        Require(pid>0,"Invalid TIA Portal PID");
         try
         {
             using var p=Process.GetProcessById(pid);
-            Require(p.ProcessName=="Siemens.Automation.Portal","TIA Portal PID bekleniyor: "+pid);
+            Require(p.ProcessName=="Siemens.Automation.Portal","Expected TIA Portal PID: "+pid);
             return p.StartTime.ToUniversalTime().Ticks;
         }
-        catch(ArgumentException){throw new InvalidDataException("TIA Portal oturumu bulunamadı: PID "+pid);}
+        catch(ArgumentException){throw new InvalidDataException("TIA Portal session not found for PID "+pid);}
     }
 
     JObject Exec(string arguments,int timeoutMs)
@@ -66,21 +66,21 @@ internal sealed class Tia(Workspace ws)
             RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=Utf,StandardErrorEncoding=Utf,
             WorkingDirectory=Path.GetDirectoryName(exe)};
-        using var proc=Process.Start(psi)??throw new InvalidDataException("TiaReader başlatılamadı");
+        using var proc=Process.Start(psi)??throw new InvalidDataException("Cannot start TiaReader");
         var outTask=Task.Run(()=>proc.StandardOutput.ReadToEnd());
         var errTask=Task.Run(()=>proc.StandardError.ReadToEnd());
         if(!proc.WaitForExit(timeoutMs))
         {
             try{proc.Kill();}catch{}
-            throw new TimeoutException("TIA Portal yanıt vermedi. Openness onay penceresini kontrol edin.");
+            throw new TimeoutException("TIA Portal did not respond. Check the Openness approval dialog.");
         }
         Task.WaitAll(new Task[]{outTask,errTask},5000);
         string stdout=outTask.IsCompleted?outTask.Result:"";
         string stderr=errTask.IsCompleted?errTask.Result:"";
         if(proc.ExitCode!=0)
             throw new InvalidDataException(string.IsNullOrWhiteSpace(stderr)
-                ?"TiaReader hatası (kod "+proc.ExitCode+")":stderr.Trim());
-        Require(!string.IsNullOrWhiteSpace(stdout),"TiaReader boş yanıt döndürdü");
+                ?"TiaReader error (code "+proc.ExitCode+")":stderr.Trim());
+        Require(!string.IsNullOrWhiteSpace(stdout),"TiaReader returned an empty response");
         return Parse(stdout);
     }
 
@@ -134,8 +134,8 @@ internal sealed class Tia(Workspace ws)
         if(pid.HasValue)return pid.Value;
         var list=ListSessions();
         var rows=list.Rows("sessions").ToList();
-        Require(rows.Count>0,"Açık TIA Portal oturumu bulunamadı");
-        Require(rows.Count==1,"Birden fazla TIA Portal oturumu açık. pid parametresi belirtin.");
+        Require(rows.Count>0,"No open TIA Portal session");
+        Require(rows.Count==1,"Multiple TIA Portal sessions. Specify pid.");
         return (int)rows[0]["pid"];
     }
 
@@ -182,7 +182,7 @@ internal sealed class Tia(Workspace ws)
         int targetPid=ResolvePid(pid);
         long stamp=ProcessStamp(targetPid);
         string reqPlc=(plc??"").Trim();
-        Require(!reqPlc.Contains('"')&&!reqPlc.Contains('\r')&&!reqPlc.Contains('\n'),"Geçersiz PLC adı");
+        Require(!reqPlc.Contains('"')&&!reqPlc.Contains('\r')&&!reqPlc.Contains('\n'),"Invalid PLC name");
         string reqKey=$"v2:{targetPid}:{stamp}|{reqPlc.ToLowerInvariant()}";
         if(!refresh)
         {
@@ -234,7 +234,7 @@ internal sealed class Tia(Workspace ws)
     internal static JObject QueryTags(JObject data,string query,string table,bool accessibleOnly,int limit,bool cached,string readAt)
     {
         Require(data["plc"]!=null&&data["plc"].Type!=JTokenType.Null,
-            "Projede birden fazla PLC var veya PLC bulunamadı. plc parametresi belirtin.");
+            "Multiple PLCs or no PLC found. Specify plc.");
         string q=(query??"").Trim();
         string tbl=(table??"").Trim();
         int cap=Math.Max(1,Math.Min(1000,limit));
@@ -256,7 +256,7 @@ internal sealed class Tia(Workspace ws)
     internal static JObject QueryDb(JObject data,string name,int? number,string query,bool accessibleOnly,int limit,bool cached,string readAt)
     {
         Require(data["plc"]!=null&&data["plc"].Type!=JTokenType.Null,
-            "Projede birden fazla PLC var veya PLC bulunamadı. plc parametresi belirtin.");
+            "Multiple PLCs or no PLC found. Specify plc.");
         var dbs=data.Rows("dbs").ToList();
         string targetName=(name??"").Trim();
         if(targetName.Length==0&&!number.HasValue)
@@ -271,7 +271,7 @@ internal sealed class Tia(Workspace ws)
         JObject db=dbs.FirstOrDefault(d=>
             (!number.HasValue||(int?)d["number"]==number.Value) &&
             (targetName.Length==0||string.Equals((string)d["name"]??"",targetName,StringComparison.OrdinalIgnoreCase)));
-        Require(db!=null,"DB bulunamadı");
+        Require(db!=null,"DB not found");
         string q=(query??"").Trim();
         int cap=Math.Max(1,Math.Min(1000,limit));
         var matched=new List<JObject>();
@@ -386,7 +386,7 @@ internal sealed class Tia(Workspace ws)
         return r.Success?NormalizeAddress(r.Groups[1].Value):"";
     }
 
-    internal static List<TiaImportRow> BuildImportRows(JObject data,IEnumerable<JObject> existingWiseTags,bool english=false)
+    internal static List<TiaImportRow> BuildImportRows(JObject data,IEnumerable<JObject> existingWiseTags,bool english=true)
     {
         var rows=new List<TiaImportRow>();
         if(data==null||data["plc"]==null||data["plc"].Type==JTokenType.Null)return rows;
@@ -437,22 +437,22 @@ internal sealed class Tia(Workspace ws)
             string color;
             if(isSys)
             {
-                status=english?"System":"Sistem";
+                status=Localized(english,"System");
                 color="#94A3B8";
             }
             else if(byAddress && !string.Equals(matchedName,defaultWiseName,StringComparison.OrdinalIgnoreCase))
             {
-                status=(english?"Addr → ":"Adres → ")+matchedName;
+                status=(Localized(english,"Addr → "))+matchedName;
                 color="#0284C7";
             }
             else if(exists)
             {
-                status=(english?"Wise: ":"Wise: ")+matchedName;
+                status=(Localized(english,"Wise: "))+matchedName;
                 color="#D97706";
             }
             else
             {
-                status=english?"New":"Yeni";
+                status=Localized(english,"New");
                 color="#059669";
             }
 
@@ -461,7 +461,7 @@ internal sealed class Tia(Workspace ws)
                 TiaType=tiaType,Accessible=accessible,WiseName=wiseName,WiseType=wiseType,
                 Exists=exists,IsSystem=isSys,MatchedByAddress=byAddress,MatchedWiseName=matchedName,
                 StatusText=status,StatusColor=color,
-                ActionText=exists&&!isSys?(english?"Update":"Güncelle"):(english?"New":"Yeni"),
+                ActionText=exists&&!isSys?(Localized(english,"Update")):(Localized(english,"New")),
                 Comment=comment.Length>1024?comment.Substring(0,1024):comment
             };
         }
@@ -520,7 +520,7 @@ internal sealed class Tia(Workspace ws)
                 (bool?)a["accessible_only"]??false,(int?)a["limit"]??100,cached,readAt),
             "get_tia_db"=>QueryDb(data,(string)a["name"]??"",(int?)a["number"],(string)a["query"]??"",
                 (bool?)a["accessible_only"]??false,(int?)a["limit"]??200,cached,readAt),
-            _=>throw new InvalidDataException("Bilinmeyen TIA aracı")
+            _=>throw new InvalidDataException("Unknown TIA tool")
         };
     }
 }

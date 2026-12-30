@@ -1,8 +1,10 @@
 ---
 name: wise-version-compatibility
-description: Wise SCADA sürümleri veya aktarım uyumluluğu sorgulandığında uygula.
+description: Check Wise SCADA versions and transfer compatibility. Supports English and Turkish requests.
 ---
 
-# Sürüm uyumluluğu
+# Version compatibility
 
-check_compatibility ile dosya sürümünü denetle. 1.0.0.9 ve 1.0.3.0 örnek düzenleri desteklenir. Uyumlu görünmek için dosya başlığını değiştirme. Editör ve Runtime uyumunu ayrı değerlendir.
+Respond in the user's language (English or Turkish).
+
+Use check_compatibility to inspect the file version. Sample layouts include 1.0.0.9 and 1.0.3.0. Never change a file header to simulate compatibility. Assess editor and Runtime support separately.

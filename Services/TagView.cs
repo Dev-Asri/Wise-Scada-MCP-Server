@@ -13,25 +13,25 @@ internal sealed partial class TagView : Window
     readonly Workspace ws;
     readonly string root;
     readonly ComboBox pages=new(){MinWidth=150};
-    readonly CheckBox names=new(){Content="Tag adları",IsChecked=true};
-    readonly CheckBox errors=new(){Content="Yalnız eksik / şüpheli"};
-    readonly CheckBox live=new(){Content="Editörde göster"};
-    readonly RadioButton original=new(){Content="Orjinal Program",GroupName="Source"};
-    readonly RadioButton draft=new(){Content="Taslak Program",GroupName="Source"};
+    readonly CheckBox names=new(){Content=UiText("Tag names"),IsChecked=true};
+    readonly CheckBox errors=new(){Content=UiText("Missing / suspect only")};
+    readonly CheckBox live=new(){Content=UiText("Show in editor")};
+    readonly RadioButton original=new(){Content=UiText("Original"),GroupName="Source"};
+    readonly RadioButton draft=new(){Content=UiText("Draft"),GroupName="Source"};
     readonly Button previewButton;
     readonly HashSet<JToken> selection=new();
     string fingerprint;
     bool draftConflict;
-    const string ConflictText="Orijinal proje değişti. Ortak özellikler yalnız taslakta güncellenebilir. Orijinale kaydetme engelli.";
+    static string ConflictText=>UiText("Original project changed. Shared properties can only be updated in the draft. Saving to the original is blocked.");
     internal void VerifyDraftView(int expected,string revision)
     {
         draft.IsChecked=true;
         Reload();
         Require(draftConflict&&pages.Items.Count==expected&&pages.SelectedIndex>=0&&preview.Children.Count>0&&fingerprint==revision,
-            "Çakışan taslağın ekranları yüklenemedi. "+info.Text);
+            UiText("Cannot load conflicting draft screens. ")+info.Text);
         original.IsChecked=true;
         Reload();
-        Require(!draftConflict&&pages.SelectedIndex>=0&&fingerprint==Revision(ws.Disk()),"Orijinal programa dönülemedi.");
+        Require(!draftConflict&&pages.SelectedIndex>=0&&fingerprint==Revision(ws.Disk()),UiText("Cannot return to original project."));
     }
     internal bool Staged {get;private set;}
     readonly TextBlock info=new(){Margin=new Thickness(10),TextWrapping=TextWrapping.Wrap};
@@ -68,11 +68,11 @@ internal sealed partial class TagView : Window
         draft.IsChecked=useDraft;
         original.IsChecked=!useDraft;
         ws=workspace;root=ws.Root;
-        Title="TAG Gözlem · "+Path.GetFileName(root);
+        Title=UiText("Tag monitor · ")+Path.GetFileName(root);
         Width=Math.Min(1250,SystemParameters.WorkArea.Width);Height=Math.Min(760,SystemParameters.WorkArea.Height);MinWidth=720;MinHeight=380;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         var panel=new DockPanel{Background=Brushes.WhiteSmoke};
         var tools=new WrapPanel{Margin=new Thickness(10)};
-        var refresh=new Button{Content="Yenile",Padding=new Thickness(14,4,14,4)};
+        var refresh=new Button{Content=UiText("Refresh"),Padding=new Thickness(14,4,14,4)};
         refresh.SetResourceReference(StyleProperty,"DialogPrimary");
         previewButton=PreviewEditor.Button(this,ws,root);
         foreach(Control c in new Control[]{original,draft,pages,names,errors,live,refresh,previewButton})
@@ -82,11 +82,11 @@ internal sealed partial class TagView : Window
         DockPanel.SetDock(tools,Dock.Top);panel.Children.Add(tools);
         DockPanel.SetDock(info,Dock.Bottom);panel.Children.Add(info);
         var legend=new WrapPanel{Margin=new Thickness(10,0,10,8)};
-        foreach(var pair in new[]{("valid","Geçerli"),("empty","Eksik / tanımsız"),("review","İncelenmeli"),
-            ("animation","Animasyon"),("script","Scriptte geçiyor")})
+        foreach(var pair in new[]{("valid",UiText("Valid")),("empty",UiText("Missing / undefined")),("review",UiText("Review required")),
+            ("animation",UiText("Animation")),("script",UiText("Referenced in script"))})
             legend.Children.Add(new TextBlock{Text="● "+pair.Item2,Foreground=ColorFor(pair.Item1),Margin=new Thickness(6,0,12,0)});
         var preset=new ComboBox{MinWidth=177,Margin=new Thickness(8,0,0,0),Padding=new Thickness(6,4,6,4),
-            ItemsSource=new[]{"Toplu Seçim","Tümünü seç","Hiçbiri","Label","TextBox","Çizimler","Scriptte geçenler","Tag tanımlı","Tag tanımsız","Geçersiz tag bağlantısı"},SelectedIndex=0};
+            ItemsSource=new[]{UiText("Bulk selection"),UiText("Select all"),UiText("None"),"Label","TextBox",UiText("Drawings"),UiText("Script references"),UiText("Tag defined"),UiText("Tag undefined"),UiText("Invalid tag binding")},SelectedIndex=0};
         preset.SelectionChanged+=(_,_)=>{
             if(preset.SelectedIndex<=0)return;
             SelectPreset(preset.SelectedIndex);
@@ -118,7 +118,7 @@ internal sealed partial class TagView : Window
         if(screen!=null)
         {
             if(pages.Items.Contains(screen))pages.SelectedItem=screen;
-            else {pages.SelectedIndex=-1;info.Text="Ekran bulunamadı. Denetimi yenileyin.";}
+            else {pages.SelectedIndex=-1;info.Text=UiText("Screen not found. Refresh the audit.");}
         }
     }
     void SelectPreset(int mode)
@@ -138,19 +138,19 @@ internal sealed partial class TagView : Window
             if(take)selection.Add(item);
         }
         if(selection.Count==0)Unpin();else RenderSelection(selection.Last());
-        info.Text=pages.SelectedItem+" · "+selection.Count+" nesne seçildi.";
+        info.Text=pages.SelectedItem+" · "+selection.Count+UiText(" controls selected.");
     }
     void Stop()
     {
         timer.Stop();layer.Hide();editor.Reset();last="";
-        info.Text="Seçmek için tıklayın veya sürükleyin. Ctrl ile ekleyin veya çıkarın. Turuncu seçim, mavi ortak tag.";
+        info.Text=UiText("Click or drag to select. Ctrl toggles items. Orange indicates selection, blue indicates a shared tag.");
     }
     void Reload()
     {
         Stop();
         try
         {
-            Require(ws.Root==root,"Proje değişti. Pencereyi yeniden açın.");
+            Require(ws.Root==root,UiText("Project changed. Reopen the window."));
             var previous=pages.SelectedItem as string;
             var pending=ws.Pending();
             draft.IsEnabled=pending!=null;
@@ -164,7 +164,7 @@ internal sealed partial class TagView : Window
             pages.ItemsSource=layouts.Select(x=>(string)x["name"]).ToArray();
             pages.SelectedIndex=layouts.Count==0?-1:Math.Max(0,pages.Items.IndexOf(previous??""));
             Draw();
-            if(live.IsChecked==true){info.Text="Wise SCADA tasarım sayfasına geçin. Kaydettikten sonra Yenile düğmesine basın.";timer.Start();}
+            if(live.IsChecked==true){info.Text=UiText("Switch to Wise SCADA design view. Refresh after saving.");timer.Start();}
         }
         catch(Exception ex){timer.Stop();live.IsChecked=false;previewButton.IsEnabled=false;Unpin();pages.ItemsSource=null;preview.Children.Clear();info.Text=ex.Message;}
     }
@@ -182,10 +182,10 @@ internal sealed partial class TagView : Window
         string status=(string)item["status"],tag=(string)item["tag"];
         if(status=="static"||errors.IsChecked==true && status is "valid" or "script" or "animation")return;
         var label=status switch{
-            "empty"=>"TAG YOK","review"=>"Kontrol","unknown"=>"?","script"=>"Script",
+            "empty"=>UiText("NO TAG"),"review"=>UiText("Control"),"unknown"=>"?","script"=>"Script",
             "undefined"=>"! "+tag,_=>tag};
         if((string)item["type"]=="WebView2"&&Links(item).Any())
-            label="WebView2 · "+Links(item).Count()+" tag"+(status=="undefined"?" · Tanımsız bağlantı":"");
+            label="WebView2 · "+Links(item).Count()+" tag"+(status=="undefined"?UiText(" · Undefined binding"):"");
         var badge=new Border{Background=ColorFor(status),CornerRadius=new CornerRadius(6),
             BorderBrush=Brushes.White,BorderThickness=new Thickness(1)};
         if(target==preview)InspectOnClick(badge,item);
@@ -249,8 +249,8 @@ internal sealed partial class TagView : Window
         }
         foreach(var item in items)Badge(preview,item,Bounds(item));
         HighlightMatches();
-        Title="TAG Gözlem · "+Path.GetFileName(root);
-        if(draftConflict){Title+=" · Yalnız taslak";info.Text=ConflictText;}
+        Title=UiText("Tag monitor · ")+Path.GetFileName(root);
+        if(draftConflict){Title+=UiText(" · Draft only");info.Text=ConflictText;}
         if(focus==null||focusPage!=(string)page["name"])return;
         var selected=items.FirstOrDefault(x=>(string)x["name"]==focus);
         if(selected!=null)
@@ -260,7 +260,7 @@ internal sealed partial class TagView : Window
             Place(preview,new Border{Width=b.Width,Height=b.Height,BorderThickness=new Thickness(4),
                 BorderBrush=Brushes.OrangeRed,IsHitTestVisible=false},b.X,b.Y);
         }
-        else info.Text="Nesne bulunamadı. Denetimi yenileyin.";
+        else info.Text=UiText("Control not found. Refresh the audit.");
     }
     void Follow()
     {
@@ -268,7 +268,7 @@ internal sealed partial class TagView : Window
         {
             if(ws.Root!=root||!editor.Locate(root,ws.Home,layouts,out var page,out var clip))
             {
-                layer.Hide();last="";info.Text="Eşleşen Wise SCADA tasarım sayfasını öne getirin. Taglar son okumaya aittir.";
+                layer.Hide();last="";info.Text=UiText("Bring the matching Wise SCADA design page forward. Tags reflect the last read.");
                 return;
             }
             var scale=VisualTreeHelper.GetDpi(this);
@@ -282,7 +282,7 @@ internal sealed partial class TagView : Window
                 Badge(marks,item,new Rect((box.Left-clip.Left)/dx,(box.Top-clip.Top)/dy,box.Width/dx,box.Height/dy));
             layer.Left=clip.Left/dx;layer.Top=clip.Top/dy;layer.Width=clip.Width/dx;layer.Height=clip.Height/dy;
             if(!layer.IsVisible)layer.Show();
-            info.Text=page["name"]+" · "+boxes.Count+" nesne eşleşti · Taglar kayıtlı projeden. Kayıttan sonra Yenile düğmesine basın.";
+            info.Text=page["name"]+" · "+boxes.Count+UiText(" controls matched · Tags reflect the saved project. Refresh after saving.");
         }
         catch(Exception ex){live.IsChecked=false;Stop();info.Text=ex.Message;}
     }

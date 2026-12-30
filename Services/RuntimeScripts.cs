@@ -29,7 +29,7 @@ public partial class MainClass {
 
     static byte[] Library(string name,string code)
     {
-        Require(!Regex.IsMatch(code,@"(?m)^\s*#"),"Script yönergesi desteklenmiyor: "+name);
+        Require(!Regex.IsMatch(code,@"(?m)^\s*#"),UiText("Unsupported script directive: ")+name);
         const string aliases="using BOOL=System.Boolean;using SINT=System.SByte;using USINT=System.Byte;using INT=System.Int16;using UINT=System.UInt16;using DINT=System.Int32;using UDINT=System.UInt32;using LINT=System.Int64;using ULINT=System.UInt64;using REAL=System.Single;using LREAL=System.Double;using STRING=System.String;using DATE=System.DateTime;using TIME=System.DateTime;using DATETIME=System.DateTime;using SHEX=System.String;using HEX=System.String;using DHEX=System.String;using LHEX=System.String;\n";
         var source=aliases+new Regex(@"\bclass\s+MainClass\b").Replace(code,"partial class MainClass",1)+BridgeSource;
         string key=Hash(Utf.GetBytes(name+"\n"+source));
@@ -39,7 +39,7 @@ public partial class MainClass {
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,optimizationLevel:OptimizationLevel.Release,deterministic:true));
         var main=assembly.GetTypeByMetadataName("MainClass");
         Require(main!=null && main.GetMembers("Main").OfType<IMethodSymbol>().Any(m=>m.DeclaredAccessibility==Accessibility.Public &&
-                !m.IsStatic && m.ReturnsVoid && m.Parameters.Length==0),name+" MainClass.Main() gerekli");
+                !m.IsStatic && m.ReturnsVoid && m.Parameters.Length==0),name+UiText(" MainClass.Main() required"));
         using var output=new MemoryStream();
         var emit=assembly.Emit(output);
         if(!emit.Success)throw new InvalidDataException(name+" "+string.Join("\n",emit.Diagnostics.Where(d=>d.Severity==DiagnosticSeverity.Error).Take(8)));
@@ -57,21 +57,21 @@ public partial class MainClass {
             var script=ReadScript(id);
             try
             {
-                Require(script.Language=="C#","Yalnız C# destekleniyor");
+                Require(script.Language=="C#",UiText("Only C# is supported"));
                 var expected=Library(script.Symbol,script.Code);
-                Require(script.Extra.Length>=64 && script.Extra[0]=='M' && script.Extra[1]=='Z',"Runtime kütüphanesi yok. Scripti yeniden derleyin.");
+                Require(script.Extra.Length>=64 && script.Extra[0]=='M' && script.Extra[1]=='Z',UiText("Runtime library missing. Recompile the script."));
                 using var pe=new System.Reflection.PortableExecutable.PEReader(new MemoryStream(script.Extra,false));
-                Require(pe.HasMetadata,"Geçersiz Runtime DLL");
+                Require(pe.HasMetadata,UiText("Invalid Runtime DLL"));
                 var md=System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
                 var assemblyName=md.GetString(md.GetAssemblyDefinition().Name);
                 if(assemblyName.StartsWith("Wise_",StringComparison.Ordinal))
-                    Require(script.Extra.SequenceEqual(expected),"Kaynak ile Runtime DLL uyuşmuyor");
-                Require(md.TypeDefinitions.Any(h=>md.GetString(md.GetTypeDefinition(h).Name)=="MainClass"),"MainClass bulunamadı");
+                    Require(script.Extra.SequenceEqual(expected),UiText("Source and Runtime DLL do not match"));
+                Require(md.TypeDefinitions.Any(h=>md.GetString(md.GetTypeDefinition(h).Name)=="MainClass"),UiText("MainClass not found"));
                 results[script.Symbol]=JObject.FromObject(new{ok=true,library_bytes=script.Extra.Length,diagnostics=""});
             }
             catch(Exception e){results[script.Symbol]=JObject.FromObject(new{ok=false,diagnostics=e.GetBaseException().Message});}
         }
         return new {ok=results.Properties().All(p=>(bool)p.Value["ok"]),scripts=results,
-            scope="Roslyn C# ve Wise Runtime olayları. Proje kodu çalıştırılmadı."};
+            scope=UiText("Roslyn C# and Wise Runtime events. Project code was not executed.")};
     }
 }

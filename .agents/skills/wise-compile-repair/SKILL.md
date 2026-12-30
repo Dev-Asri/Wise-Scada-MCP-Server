@@ -1,8 +1,10 @@
 ---
 name: wise-compile-repair
-description: Wise SCADA ekran scriptlerinde C# derleme sorunu araştırılırken uygula.
+description: Investigate C# compilation failures in Wise SCADA screen scripts. Supports English and Turkish requests.
 ---
 
-# C# kontrolü ve düzeltme
+# Check and repair C#
 
-check_scripts aracını project_id=source ile kullan. TagRead ve TagSet taklitleri kullanılır. İlk tanıları kaydet. Düzenleme talebinde değişiklikleri aktif taslakta önizle, tekrar kontrol et. Otomatik kaydetme yapma. Derlemeyi geçirmek için süreç mantığı silme.
+Respond in the user's language (English or Turkish).
+
+Run check_scripts with project_id=source. TagRead and TagSet are simulated. Record initial diagnostics. If asked to edit, preview changes in the active draft and check again. Do not save automatically or remove process logic to silence errors.

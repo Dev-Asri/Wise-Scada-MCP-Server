@@ -9,12 +9,21 @@ internal static class Schema
         using var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Tools.json"));
         return JArray.Parse(reader.ReadToEnd());
     }
+    public static JArray LocalizedTools()
+    {
+        if(!Turkish)return Tools;
+        var copy=(JArray)Tools.DeepClone();
+        foreach(var property in copy.Descendants().OfType<JProperty>().Where(p=>p.Name=="description").ToList())
+            if(property.Value.Type==JTokenType.String)property.Value=UiText((string)property.Value);
+        return copy;
+    }
+
     public static void Check(string tool,JObject args)
     {
         var root=Tools.SingleOrDefault(x=>(string)x["name"]==tool)?["inputSchema"];
-        Require(root!=null,"Bilinmeyen araç: "+tool);
+        Require(root!=null,UiText("Unknown tool: ")+tool);
         CheckValue(root,args,root,tool);
-        Require(args["project_id"]==null||(string)args["project_id"]=="source","Yalnız aktif proje desteklenir");
+        Require(args["project_id"]==null||(string)args["project_id"]=="source",UiText("Only the active project is supported"));
     }
     static void CheckValue(JToken schema,JToken value,JToken root,string field)
     {
@@ -26,23 +35,28 @@ internal static class Schema
                 try{CheckValue(opt,value,root,field);return;}
                 catch(InvalidDataException){}
             }
-            throw new InvalidDataException("Geçersiz alan "+field);
+            throw new InvalidDataException(UiText("Invalid field ")+field);
         }
         string type=(string)schema["type"];
         bool valid=type switch {
             "object"=>value is JObject,"array"=>value is JArray,"null"=>value.Type==JTokenType.Null,
             "boolean"=>value.Type==JTokenType.Boolean,"integer"=>value.Type==JTokenType.Integer,
             "number"=>value.Type is JTokenType.Float or JTokenType.Integer,"string"=>value.Type==JTokenType.String,_=>false};
-        Require(valid,field+" alan türü: "+type);
+        Require(valid,field+UiText(" field type: ")+type);
         if(schema["enum"] is JArray choices)Require(choices.Any(v=>JToken.DeepEquals(value,v)),field);
         if(value is JObject obj)
         {
             if(schema["required"] is JArray req)
-                foreach(string name in req.Values<string>())Require(obj[name]!=null,"Eksik alan "+name);
+                foreach(string name in req.Values<string>())Require(obj[name]!=null,UiText("Missing field ")+name);
             foreach(var p in obj.Properties())
             {
                 var sub=schema["properties"]?[p.Name];
-                Require(sub!=null,"Bilinmeyen alan "+p.Name);
+                if(sub==null && schema["additionalProperties"] is JToken addl)
+                {
+                    if(addl.Type==JTokenType.Boolean && (bool)addl) continue;
+                    if(addl is JObject addlSchema) { CheckValue(addlSchema,p.Value,root,field+"."+p.Name); continue; }
+                }
+                Require(sub!=null,UiText("Unknown field ")+p.Name);
                 CheckValue(sub,p.Value,root,field+"."+p.Name);
             }
         }

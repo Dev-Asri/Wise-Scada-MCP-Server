@@ -13,7 +13,7 @@ using System.Security.Cryptography;
 
 namespace WiseScada;
 
-internal static class Common
+internal static partial class Common
 {
     internal static void Require(bool ok, string error)
     {
@@ -50,16 +50,16 @@ internal static class Common
     internal static int Count(this BinaryReader r)
     {
         int n=r.ReadInt32();
-        Require(n>=0 && n<=10000,"Geçersiz kayıt sayısı");
+        Require(n>=0 && n<=10000,UiText("Invalid record count"));
         return n;
     }
     internal static byte[] Take(this BinaryReader r, int n)
     {
-        Require(n>=0 && n<=r.BaseStream.Length-r.BaseStream.Position,"Eksik kayıt");
+        Require(n>=0 && n<=r.BaseStream.Length-r.BaseStream.Position,UiText("Missing record"));
         return r.ReadBytes(n);
     }
     internal static void End(this BinaryReader r) =>
-        Require(r.BaseStream.Position==r.BaseStream.Length,"Beklenmeyen ek veri");
+        Require(r.BaseStream.Position==r.BaseStream.Length,UiText("Unexpected trailing data"));
     internal static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
 }
 
@@ -68,7 +68,10 @@ internal sealed partial class Project
     public readonly Files Data;
     public readonly JObject Header;
     public readonly string Version;
+    public readonly System.Version ParsedVersion;
     public readonly int VersionInt;
+    public readonly int PackedVersionInt;
+    public readonly string WscadaFileName;
     public readonly bool HasCrc;
     public readonly string Name;
     static readonly uint[] Table=Enumerable.Range(0,256).Select(x=>{
@@ -82,18 +85,24 @@ internal sealed partial class Project
         for(int i=0;i<n;i++) v=Table[(v^bytes[i])&255]^(v>>8);
         return ~v;
     }
+    public bool IsAtLeast(int major,int minor,int build,int rev)=>ParsedVersion>=new System.Version(major,minor,build,rev);
     public Project(Files files)
     {
         Data=files;
         var key=files.Keys.Single(k=>k.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase));
+        WscadaFileName=key;
         Name=Path.GetFileNameWithoutExtension(key);
         var raw=files[key];
         using var r=new BinaryReader(new MemoryStream(raw),Utf);
-        Require(r.ReadString()=="WSCADA","Geçersiz Wise SCADA başlığı");
+        Require(r.ReadString()=="WSCADA",UiText("Invalid Wise SCADA header"));
         Version=r.ReadString();
-        var vm=Regex.Match(Version,@"^1\.0\.(\d+)\.(\d+)$");
-        Require(vm.Success,"Desteklenmeyen proje sürümü: "+Version);
-        VersionInt=1000+int.Parse(vm.Groups[1].Value,Inv)*10+int.Parse(vm.Groups[2].Value,Inv);
+        var vm=Regex.Match(Version,@"^(\d+)\.(\d+)\.(\d+)\.(\d+)$");
+        Require(vm.Success,UiText("Unsupported project version: ")+Version);
+        int maj=int.Parse(vm.Groups[1].Value,Inv),min=int.Parse(vm.Groups[2].Value,Inv),
+            bld=int.Parse(vm.Groups[3].Value,Inv),rev=int.Parse(vm.Groups[4].Value,Inv);
+        ParsedVersion=new System.Version(maj,min,bld,rev);
+        VersionInt=maj*1000+min*100+bld*10+rev;
+        PackedVersionInt=(maj<<24)|(min<<16)|(bld<<8)|rev;
         HasCrc=raw.Length>=4 && BitConverter.ToUInt32(raw,raw.Length-4)==Crc(raw,raw.Length-4);
         using var verified=Open(key);
         Header=JObject.FromObject(new {project=Name,version=Version,locale=r.ReadString(),
@@ -108,14 +117,14 @@ internal sealed partial class Project
         if(HasCrc && name!="ProjectHistory.bin")
         {
             n-=4;
-            Require(n>=0 && BitConverter.ToUInt32(bytes,n)==Crc(bytes,n),"CRC hatası: "+name);
+            Require(n>=0 && BitConverter.ToUInt32(bytes,n)==Crc(bytes,n),UiText("CRC error: ")+name);
         }
         return new BinaryReader(new MemoryStream(bytes,0,n,false),Utf);
     }
     void Put(string name, Action<BinaryWriter> action)
     {
         var b=Pack(action);
-        Require(b.Length<16*1024*1024-4,"Dosya çok büyük");
+        Require(b.Length<16*1024*1024-4,UiText("File too large"));
         Data[name]=HasCrc ? b.Concat(BitConverter.GetBytes(Crc(b,b.Length))).ToArray() : b;
     }
     public int[] Ids(string prefix) => Data.Keys.Select(k=>Regex.Match(k,"^"+prefix+@"_(\d+)\.bin$"))
@@ -123,7 +132,7 @@ internal sealed partial class Project
     public JObject Info()
     {
         var info=(JObject)Header.DeepClone();
-        info["screens"]=new JArray(Ids("Screen")); info["networks"]=new JArray(Ids("Network")); info["live"]=false;
+        info["screens"]=new JArray(Ids("Screen")); info["networks"]=new JArray(Ids("Network")); info["flows"]=new JArray(Ids("Flow")); info["live"]=false;
         return info;
     }
     internal sealed class NetworkModel
@@ -526,7 +535,7 @@ internal sealed partial class Project
                     }
                     else if(kind=="bool") w.Write(r.ReadByte());
                     else if(kind=="int") w.Write(r.ReadInt32());
-                    else throw new InvalidDataException("Özellik türü: "+kind);
+                    else throw new InvalidDataException(UiText("Property type: ")+kind);
                 }));
             }
             return item;
@@ -540,7 +549,7 @@ internal sealed partial class Project
         public int[] Pair(string key)
         {
             var b=Props[key];
-            Require((b.Length==163 || b.Length==171) && b.Last()==11,"Geometri desteklenmiyor");
+            Require((b.Length==163 || b.Length==171) && b.Last()==11,UiText("Unsupported geometry"));
             return new[]{BitConverter.ToInt32(b,b.Length-9),BitConverter.ToInt32(b,b.Length-5)};
         }
         public JObject View()
@@ -596,9 +605,9 @@ internal sealed partial class Project
     public Element Screen(int id)
     {
         using var r=Open($"Screen_{id}.bin");
-        Require(r.ReadByte()==0,"Geçersiz ekran");
+        Require(r.ReadByte()==0,UiText("Invalid screen"));
         var page=Element.Read(r,5);
-        Require(page.Fields[0]==id.ToString(),"Ekran kimliği uyuşmuyor");
+        Require(page.Fields[0]==id.ToString(),UiText("Screen ID mismatch"));
         int n=r.Count();
         for(int i=0;i<n;i++) page.Controls.Add(Element.Read(r,4));
         r.End();

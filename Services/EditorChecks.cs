@@ -10,7 +10,7 @@ internal static class EditorChecks
     {
         var file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             "Fultek","Wise SCADA","Wise SCADA.exe");
-        Require(File.Exists(file),"Editör doğrulaması için Wise SCADA kurulu olmalı");
+        Require(File.Exists(file),UiText("Install Wise SCADA for editor validation"));
         var asm=Assembly.LoadFrom(file);
         AppDomain.CurrentDomain.AssemblyResolve+=(_,e)=>e.Name==asm.FullName || e.Name==asm.GetName().Name ? asm : null;
         var helper=asm.GetType("WiseSCADA.ScreenHelper",true);
@@ -23,11 +23,12 @@ internal static class EditorChecks
         var loadAlr=asm.GetType("WiseSCADA.LoadProjectClass",true).GetMethod("LoadSingleAlarm",flags);
         var loadTrg=asm.GetType("WiseSCADA.LoadProjectClass",true).GetMethod("LoadSingleTrigger",flags);
         var loadUsr=asm.GetType("WiseSCADA.LoadProjectClass",true).GetMethod("LoadUsers",flags);
+        var loadFlow=asm.GetType("WiseSCADA.LoadProjectClass",true).GetMethod("LoadSingleFlow",flags);
         var tagType=asm.GetType("WiseSCADA.Structures+Tag",true);
         var phType=asm.GetType("WiseSCADA.ProfinetHelper",true);
         var getByteAddr=phType.GetMethod("GetByteAddress",flags);
         var buildReadReq=phType.GetMethod("BuildReadRequest",flags);
-        Require(add!=null && resolve!=null && loadScr!=null && loadNet!=null && loadRec!=null && loadAlr!=null && loadTrg!=null && loadUsr!=null && getByteAddr!=null && buildReadReq!=null,"Wise SCADA editör API sürümü kontrol edilmeli");
+        Require(add!=null && resolve!=null && loadScr!=null && loadNet!=null && loadRec!=null && loadAlr!=null && loadTrg!=null && loadUsr!=null && getByteAddr!=null && buildReadReq!=null,UiText("Check the Wise SCADA editor API version"));
         int verified=0;
         foreach(int id in project.Ids("Screen"))
         {
@@ -44,7 +45,7 @@ internal static class EditorChecks
                        "AlarmView" or "CheckBox" or "GroupBox" or "TextBox" or "NumericUpDown" or "Ellipse" or "Symbol")
                     {
                         object[] args={null,control.Fields[2],null,false};
-                        Require((bool)resolve.Invoke(null,args) && args[2] is Type,"Bileşen türü tanınmadı");
+                        Require((bool)resolve.Invoke(null,args) && args[2] is Type,UiText("Unknown control type"));
                     }
                     add.Invoke(null,new object[]{tree,control.Name,1});
                     verified++;
@@ -55,19 +56,20 @@ internal static class EditorChecks
                 }
             }
         }
-        int verInt=project.VersionInt;
         int netTags=0;
         string tempDir=Path.Combine(Path.GetTempPath(),"WiseNetChk-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         try
         {
+            File.WriteAllBytes(Path.Combine(tempDir,project.WscadaFileName),project.Data[project.WscadaFileName]);
+            int verInt=WiseValidation.ResolveWiseVersion(asm,tempDir,project.ParsedVersion);
             foreach(int id in project.Ids("Screen"))
             {
                 string sbin=$"Screen_{id}.bin";
                 string spath=Path.Combine(tempDir,sbin);
                 File.WriteAllBytes(spath,project.Data[sbin]);
                 object scrObj=loadScr.Invoke(null,new object[]{spath,verInt});
-                Require(scrObj!=null,"Wise SCADA ekranı yükleyemedi: "+sbin);
+                Require(scrObj!=null,UiText("Wise SCADA could not load screen: ")+sbin);
                 var loaded=(System.Collections.IEnumerable)scrObj.GetType().GetField("Controls",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).GetValue(scrObj);
                 foreach(var c in project.Screen(id).Controls.Where(c=>c.Props.ContainsKey("WiseProperties_Tag")))
                 {
@@ -87,10 +89,10 @@ internal static class EditorChecks
                 object dict=Activator.CreateInstance(dictType);
                 object[] nArgs={path,verInt,true,dict};
                 object netObj=loadNet.Invoke(null,nArgs);
-                Require(netObj!=null,"Wise SCADA ağı yükleyemedi: "+bin);
+                Require(netObj!=null,UiText("Wise SCADA could not load network: ")+bin);
                 networks.SetValue(netObj,id);
                 string proto=(string)netObj.GetType().GetField("Protocol").GetValue(netObj);
-                Require(proto!="Profinet (Siemens)","Geçersiz protokol adı: 'Profinet' bekleniyor");
+                Require(proto!="Profinet (Siemens)",UiText("Invalid protocol name. Expected Profinet"));
                 var devs=(Array)netObj.GetType().GetField("Devices").GetValue(netObj);
                 foreach(object dev in devs)
                 {
@@ -101,7 +103,7 @@ internal static class EditorChecks
                         if(proto=="Profinet")
                         {
                             string addr=(string)tg.GetType().GetField("Address").GetValue(tg);
-                            Require(!string.IsNullOrWhiteSpace(addr),"Profinet etiketi adresi boş");
+                            Require(!string.IsNullOrWhiteSpace(addr),UiText("Empty Profinet tag address"));
                             getByteAddr.Invoke(null,new object[]{addr});
                         }
                     }
@@ -114,7 +116,7 @@ internal static class EditorChecks
                 string rpath=Path.Combine(tempDir,rbin);
                 File.WriteAllBytes(rpath,project.Data[rbin]);
                 object recObj=loadRec.Invoke(null,new object[]{rpath,verInt});
-                Require(recObj!=null,"Wise SCADA reçeteyi yükleyemedi: "+rbin);
+                Require(recObj!=null,UiText("Wise SCADA could not load recipe: ")+rbin);
             }
             foreach(int id in project.Ids("Alarm"))
             {
@@ -122,7 +124,7 @@ internal static class EditorChecks
                 string apath=Path.Combine(tempDir,abin);
                 File.WriteAllBytes(apath,project.Data[abin]);
                 object alrObj=loadAlr.Invoke(null,new object[]{apath,verInt});
-                Require(alrObj!=null,"Wise SCADA alarmı yükleyemedi: "+abin);
+                Require(alrObj!=null,UiText("Wise SCADA could not load alarm: ")+abin);
                 var previous=netField.GetValue(null);
                 try
                 {
@@ -140,13 +142,50 @@ internal static class EditorChecks
                 string tpath=Path.Combine(tempDir,tbin);
                 File.WriteAllBytes(tpath,project.Data[tbin]);
                 object trgObj=loadTrg.Invoke(null,new object[]{tpath,verInt});
-                Require(trgObj!=null,"Wise SCADA trigger yükleyemedi: "+tbin);
+                Require(trgObj!=null,UiText("Wise SCADA could not load trigger: ")+tbin);
             }
             if(project.Data.ContainsKey("Users.bin"))
             {
                 File.WriteAllBytes(Path.Combine(tempDir,"Users.bin"),project.Data["Users.bin"]);
                 bool uOk=(bool)loadUsr.Invoke(null,new object[]{tempDir,verInt});
-                Require(uOk,"Wise SCADA Users.bin yükleyemedi");
+                Require(uOk,UiText("Wise SCADA could not load Users.bin"));
+            }
+            int[] flowIds=project.Ids("Flow");
+            if(flowIds.Length>0 && loadFlow!=null)
+            {
+                var flowField=asm.GetType("WiseSCADA.Structures",true).GetField("Flows",flags);
+                var prevNet=netField.GetValue(null);
+                var prevFlows=flowField?.GetValue(null);
+                try
+                {
+                    netField.SetValue(null,networks);
+                    var flowArr=flowField!=null?Array.CreateInstance(flowField.FieldType.GetElementType(),flowIds.Length):null;
+                    for(int i=0;i<flowIds.Length;i++)
+                    {
+                        string fbin=$"Flow_{flowIds[i]}.bin";
+                        string fpath=Path.Combine(tempDir,fbin);
+                        File.WriteAllBytes(fpath,project.Data[fbin]);
+                        object flowObj=loadFlow.Invoke(null,new object[]{fpath,verInt});
+                        Require(flowObj!=null,UiText("Wise SCADA could not load flow: ")+fbin);
+                        flowArr?.SetValue(flowObj,i);
+                    }
+                    flowField?.SetValue(null,flowArr);
+                    if(flowArr!=null)
+                    {
+                        foreach(object flowObj in flowArr)
+                        {
+                            var compile=flowObj.GetType().GetMethod("Compile",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+                            var prog=compile?.Invoke(flowObj,new object[]{false});
+                            bool hasErr=prog!=null && (bool)(prog.GetType().GetProperty("HasError")?.GetValue(prog)??false);
+                            Require(!hasErr,UiText("Flow compilation failed"));
+                            object[] diagnostics={null};
+                            var suitable=flowObj.GetType().GetMethod("Suitability",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+                            bool valid=(bool)suitable.Invoke(flowObj,diagnostics);
+                            Require(valid,string.Join(" ",(string[])diagnostics[0]??Array.Empty<string>()));
+                        }
+                    }
+                }
+                finally { netField.SetValue(null,prevNet); flowField?.SetValue(null,prevFlows); }
             }
         }
         finally{Directory.Delete(tempDir,true);}

@@ -1,8 +1,10 @@
 ---
 name: wise-backup-recovery
-description: Wise SCADA proje yedeği veya geri yükleme istendiğinde uygula.
+description: Handle Wise SCADA backup and recovery requests. Supports English and Turkish requests.
 ---
 
-# Yedek ve kurtarma
+# Backup and recovery
 
-Otomatik yedek oluşturma. Kullanıcı ayrıca isterse backup_project diskteki aktif kayıtları arşivler. Taslağı geri almak için kullanıcının vazgeçme talebi üzerine draft_status ve discard_draft kullan. Bu araç kaydedilmiş kayıtları geri almaz.
+Respond in the user's language (English or Turkish).
+
+Do not create automatic backups. On a separate request, backup_project archives saved records. To abandon pending edits at the user's request, use draft_status and discard_draft. This does not undo saved changes.

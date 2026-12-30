@@ -22,7 +22,7 @@ internal sealed class EditorSurface
     {
         const int transparent=0x20,noActivate=0x08000000;
         SetWindowLongW(h,-20,GetWindowLongW(h,-20)|transparent|noActivate);
-        Require((GetWindowLongW(h,-20)&transparent)!=0,"Şeffaf katman başlatılamadı");
+        Require((GetWindowLongW(h,-20)&transparent)!=0,UiText("Cannot initialize transparent overlay"));
     }
     static Rect Bounds(IntPtr h)=>GetWindowRect(h,out var b)&&b.right>b.left&&b.bottom>b.top
         ?new Rect(b.left,b.top,b.right-b.left,b.bottom-b.top):Rect.Empty;

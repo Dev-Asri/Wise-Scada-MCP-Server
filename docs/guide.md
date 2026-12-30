@@ -37,7 +37,7 @@ Use a disposable offline copy with no existing DemoTank screen or DemoLevel tag.
 3. Run audit_project and audit_tag_bindings. For check_scripts use the selected project_id, for example "source" in the test fixture. Review diagnostics before opening the draft in the editor.
 4. To finish without saving, confirm the draft belongs to this exercise and pass its current draft_id to discard_draft. To keep the work, back up first, review the differences again and require explicit approval before save_project.
 
-The [extended plan](../example.json) also modifies screen 1 and Button_0. Inspect their IDs first. It adds a trend, two pump buttons, a high-level alarm above 85 and a script that reads Level. Test alarm behavior and button actions separately in an isolated Runtime.
+The [extended plan](../Examples/example.json) also modifies screen 1 and Button_0. Inspect their IDs first. It adds a trend, two pump buttons, a high-level alarm above 85 and a script that reads Level. Test alarm behavior and button actions separately in an isolated Runtime.
 
 ## 3. Requests to try 
 > Trace every reference to Pump1 in controls, alarms and scripts. Group findings by screen and show unresolved references separately. Do not write files.

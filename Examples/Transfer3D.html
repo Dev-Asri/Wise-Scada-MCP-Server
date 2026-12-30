@@ -1,0 +1,76 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>Water Transfer 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1827;color:#eef6ff;font:14px 'Segoe UI',sans-serif;overflow:hidden}header,footer,nav{display:flex;align-items:center;gap:12px}header{height:78px;background:#16283d;padding:0 26px;border-bottom:1px solid #33485c}strong{font-size:22px}small{letter-spacing:1.5px;font-size:11px;color:#92b5cd;font-weight:bold}em{font-style:normal;color:#58d8cc}nav{margin-left:auto}button{background:#203952;border:1px solid #3c5770;border-radius:6px;padding:9px 14px;color:inherit;cursor:pointer;font:inherit}button:hover,button.on{background:#146973;border-color:#57cbbf}section{position:absolute;top:78px;bottom:44px;left:0;right:258px;background:radial-gradient(ellipse,#233d56,#0a1626)}canvas{height:100%;width:100%;cursor:grab;touch-action:none}aside{position:absolute;top:78px;bottom:44px;right:0;width:258px;background:#122338;padding:22px 16px}aside button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;margin:7px 0;padding:10px;font-size:13px}i{font-style:normal;color:#a8c1d5;font-size:12px}p{line-height:1.6;color:#b0c8da}footer{position:absolute;bottom:0;height:44px;width:100%;background:#16283d;padding:0 24px;color:#aac2d8;font-size:13px}#status{margin-left:auto;color:#f1c477}h3{margin:18px 0 5px}hr{border:0;border-top:1px solid #345065;margin:18px 0}
+</style>
+<header><small>04 / 3D</small><strong>Water transfer station</strong><nav><button onclick="reset()">Overview</button><button onclick="view(0,.25)">Front</button><button onclick="view(0,1.54)">Top</button><button onclick="zoom(.85)">−</button><button onclick="zoom(1.18)">+</button></nav></header>
+<section><canvas></canvas></section><aside><small>EQUIPMENT STATUS</small><div></div><hr><small>SELECTED EQUIPMENT</small><h3>TK-101</h3><p></p></aside>
+<footer>Drag to rotate · Scroll to zoom · Click a label to select equipment<span id=status>Waiting for tag data</span></footer>
+<script>
+const $=q=>document.querySelector(q),cv=$('canvas'),c=cv.getContext('2d'),ids=['TK-101','V-101','V-102','P-101','V-103','P-102'],names=['Water tank','Inlet','Line 1','Line 1','Line 2','Line 2'],tags=ids.map((n,i)=>i?'Test'+n.replace('-',''):'');
+let yaw=.36,pitch=.48,k=1,sel=0,states=[],marks=[],drag,last=0;
+let list=ids.map((id,i)=>{let b=document.createElement('button');$('div').append(b);b.onclick=()=>pick(i);return b});
+function pick(i){sel=i;draw()}
+function reset(){k=1;view(.36,.48)}
+function view(a,b){yaw=a;pitch=Math.min(1.56,Math.max(.08,b));draw()}
+function zoom(z){k=Math.min(2.4,Math.max(.55,k*z));draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+cv.onpointermove=e=>{if(drag)view(drag[2]+(e.clientX-drag[0])*.008,drag[3]+(e.clientY-drag[1])*.006)};
+cv.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<6)marks.forEach(([x,y],i)=>{if(Math.abs(x-e.offsetX)<38&&Math.abs(y-e.offsetY)<15)pick(i)});drag=null};
+cv.onpointercancel=()=>drag=null;cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.91)};
+function receive(d){try{let a=typeof d==='string'?JSON.parse(d):d;let v=tags.map(t=>/^(true|1)$/i.test(a[t])?true:/^(false|0)$/i.test(a[t])?false:null);if(!v.some(x=>x!=null))return;last=Date.now();if(String(states)!==String(v)){states=v;draw()}}catch{}}
+window.chrome?.webview?.addEventListener('message',e=>receive(e.data));window.tagChanged=(n,v)=>{if(tags.includes(n)&&n){let a=Object.fromEntries(tags.map((t,i)=>[t,states[i]]));a[n]=v;receive(a)}};
+setInterval(()=>{if(last&&Date.now()-last>4000){states=[];last=0;draw()}},1000);
+const steel='#b9d3e1',dark='#44637b',blue='#2395b2',edge='#56738a',yellow='#edac42',tau=2*Math.PI;
+function draw(){
+let W=cv.clientWidth,H=cv.clientHeight;cv.width=W;cv.height=H;
+let s=k*Math.min(W/17,H/10.3),A=Math.cos(yaw),B=Math.sin(yaw),C=Math.cos(pitch),D=Math.sin(pitch),faces=[];
+function project([x,y,z]){let f=z*A-x*B;return [W/2+s*(A*x+B*z),H*.51+s*(D*f-C*(y-1.55)),f*C+y*D]}
+function face(pts,col,l=1){let a=pts.map(project),u=parseInt(col.slice(1),16);faces.push([a.reduce((v,p)=>v+p[2],0)/a.length,a,'rgb('+[16,8,0].map(j=>Math.round(((u>>j)&255)*l)).join(',')+')'])}
+function box(x,y,z,w,h,d,col){let q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*w/2,y,z+b*d/2]),r=q.map(([a,b,c])=>[a,b+h,c]);face(r,col,1.08);for(let i=0;i<4;i++){let j=(i+1)%4;face([q[i],q[j],r[j],r[i]],col,i%2?.63:.84)}}
+function cyl(x,y,z,r,len,axis,col,r2=r,n=20){
+let ring=(t,R)=>Array.from({length:n},(_,i)=>{let a=R*Math.cos(tau*i/n),b=R*Math.sin(tau*i/n);return axis==='y'?[x+a,y+t,z+b]:axis==='x'?[x+t,y+a,z+b]:[x+a,y+b,z+t]});
+let a=ring(-len/2,r),b=ring(len/2,r2);face(a,col,.78);face(b,col,axis==='y'?1.09:.85);
+for(let i=0;i<n;i++){let j=(i+1)%n;face([a[i],a[j],b[j],b[i]],col,.78+.29*Math.cos(tau*(i+.5)/n+.65))}}
+function pipe(x,y,z,len,axis='x',r=.13,col=blue){let n=Math.ceil(len/.38);for(let i=0;i<n;i++){let t=(i+.5)*len/n-len/2;cyl(x+(axis==='x'?t:0),y+(axis==='y'?t:0),z+(axis==='z'?t:0),r,len/n+.005,axis,col,r,12)}}
+function paint(){faces.sort((a,b)=>a[0]-b[0]);for(let [,p,col] of faces){c.beginPath();for(let [x,y] of p)c.lineTo(x,y);c.closePath();c.fillStyle=c.strokeStyle=col;c.lineWidth=.7;c.fill();c.stroke()}faces=[]}
+box(0,-.24,0,14.6,.23,7.9,'#3d5467');paint();
+for(let x=-7;x<=7;x++)box(x,0,0,.014,.006,7.85,edge);
+for(let z=-3;z<=3;z++)box(0,0,z,14.5,.006,.014,edge);paint();
+for(let [x,z,w,h] of [[-4,0,2.1,1.85],[3,2,2,.85],[3,-2,2,.85]]){c.beginPath();c.ellipse(...project([x,0,z]).slice(0,2),s*w,s*h*D,0,0,tau);c.fillStyle='#06142175';c.fill()}
+function valve(x,y,z,i){let col=states[i]?'#2aca92':dark;
+for(let j of [-1,1]){cyl(x+j*.41,y,z,.24,.09,'x',steel);cyl(x+j*.19,y,z,j<0?.28:.095,.37,'x',col,j<0?.095:.28)}
+cyl(x,y+.28,z,.055,.56,'y',steel);cyl(x,y+.57,z,.28,.065,'y',states[i]?'#2aca92':yellow)}
+// Tank shell, skirt, roof and access platform
+for(let j=0;j<12;j++)cyl(-4,.17+.29*j,0,1.56,.294,'y',steel,1.56,44);
+for(let h of [.15,.42,1.87,3.48])cyl(-4,h,0,1.6,.085,'y',dark,1.6,48);
+cyl(-4,3.59,0,1.56,.22,'y',steel,1.2,44);
+for(let j=0;j<22;j++){let a=tau*j/22,x=-4+1.44*Math.cos(a),z=1.44*Math.sin(a);cyl(x,3.94,z,.022,.72,'y',yellow,.022,6)}
+for(let h of [3.94,4.28])for(let j=0;j<48;j++){
+ let a=tau*j/48,b=a+tau/48;
+ face([[a,h],[b,h],[b,h+.04],[a,h+.04]].map(([t,y])=>[-4+1.44*Math.cos(t),y,1.44*Math.sin(t)]),yellow)}
+for(let x of [-4.84,-4.32])pipe(x,2.15,1.64,4.3,'y',.038,yellow);
+for(let i=1;i<14;i++)cyl(-4.58,i*.3,1.64,.031,.54,'x',yellow);
+pipe(-5.66,4.13,0,3.5);pipe(-4,3.92,0,.53,'y');valve(-6.26,4.13,0,1);
+pipe(-1.8,.85,0,1.6);pipe(-1.08,.85,0,4.25,'z');
+for(let j of [-1,1]){
+let z=2*j,i=j<0?2:4;
+pipe(.47,.85,z,3.15);valve(.28,.85,z,i);
+box(3,.02,z,3.25,.18,1.4,steel);box(3,.2,z,2.9,.18,1,dark);
+let col=states[i+1]?'#24c992':'#3683ad';
+cyl(2.12,.85,z,.58,.54,'x',col);cyl(1.84,.85,z,.42,.1,'x',steel);
+cyl(2.66,.85,z,.23,.6,'x',steel);cyl(3.53,.85,z,.44,1.41,'x',col);
+for(let m=0;m<9;m++)cyl(2.97+.14*m,.85,z,.48,.04,'x',col);
+cyl(4.29,.85,z,.43,.16,'x',dark);box(3.52,1.25,z,.48,.23,.5,dark);
+pipe(2.12,1.38,z,1.08,'y');pipe(4.48,1.85,z,4.94);
+for(let x of [2.49,5.92,6.85])cyl(x,1.85,z,.21,.09,'x',steel);
+for(let x of [1.25,5.65]){let h=x<2?.7:1.7;box(x,0,z,.12,h,.15,edge);box(x,.02,z,.5,.07,.49,steel)}
+}
+paint();
+marks=[[-4,2.35,1.48],[-6.26,5.12,0],[.28,1.98,-2],[3.52,2.47,-2],[.28,1.98,2],[3.52,2.47,2]].map(project);
+marks.forEach(([x,y],i)=>{let col=sel===i?'#ffc753':states[i]?'#54eab0':'#c1d8eb';c.fillStyle='#0b1a2bea';c.strokeStyle=col;c.beginPath();c.roundRect(x-34,y-12,68,24,5);c.fill();c.stroke();c.font='bold 13px Segoe UI';c.textAlign='center';c.fillStyle=col;c.fillText(ids[i],x,y+5);
+list[i].className=sel===i?'on':'';list[i].innerHTML=ids[i]+' · '+names[i]+'<i style="color:'+(states[i]?'#62ffc7':'#bbcede')+'">'+(!i?'Tank':states[i]==null?'—':i===3||i===5?states[i]?'Running':'Stopped':states[i]?'Open':'Closed')+'</i>'});
+$('h3').textContent=ids[sel];$('p').textContent=['Cylindrical water tank · No level measurement configured.','Tank inlet valve','Line 1 suction valve','Line 1 centrifugal pump','Line 2 suction valve','Line 2 centrifugal pump'][sel]+(sel?' · '+tags[sel]:'');
+$('#status').textContent=last?'Internal tags · Read only':'Waiting for tag data'
+}
+onresize=draw;draw()
+</script></html>

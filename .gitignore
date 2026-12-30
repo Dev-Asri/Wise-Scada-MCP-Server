@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
+SampleProjects/
 OrnekProje/
 .help/
 generated/
@@ -21,12 +22,11 @@ obj/
 .env.*
 *.pfx
 *.key
+*_Preview*/
 *_yedek*/
 *.bin
 *.wscada
-!TestFixture/Ornek Proje/*.bin
-!TestFixture/Ornek Proje/*.wscada
 ProjectHistory.bin
 /Legacy/
-/yaplilacaklr.txt
+/TODO.txt
 /GitHub-Source/

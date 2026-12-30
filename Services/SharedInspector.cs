@@ -13,8 +13,8 @@ internal sealed partial class TagView
     static string FormatProperty(JToken value)
     {
         if(value==null||value.Type==JTokenType.Null)return "";
-        if(value.Type==JTokenType.Boolean)return (bool)value?"Evet":"Hayır";
-        if(value is JObject obj&&obj["binary_bytes"]!=null)return "İkili özellik";
+        if(value.Type==JTokenType.Boolean)return (bool)value?UiText("Yes"):UiText("No");
+        if(value is JObject obj&&obj["binary_bytes"]!=null)return UiText("Binary property");
         if(value is JArray array)return string.Join(", ",array.Values<string>());
         return value is JValue v?Convert.ToString(v.Value,Inv):value.ToString(Formatting.None);
     }
@@ -42,21 +42,21 @@ internal sealed partial class TagView
                 VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.DarkSlateGray,Margin=new Thickness(2,0,4,0)};
             line.Children.Add(text);line.Children.Add(value);list.Children.Add(line);
         }
-        Paragraph($"Ortak özellikler · {selection.Count} nesne",true);
+        Paragraph(UiText("Shared properties · {0} controls", selection.Count),true);
         Paragraph(string.Join("   ·   ",selection.GroupBy(t=>(string)t["type"]).Select(g=>g.Key+" × "+g.Count())));
         bool pending=original.IsChecked==true&&draft.IsEnabled;
         if(pending)
         {
-            Paragraph("Bekleyen taslağı değiştirmek için seçimi taslakta açın.");
-            var switcher=new Button{Content="Seçimi taslakta aç",Padding=new Thickness(8)};
+            Paragraph(UiText("Open the selection in the draft to edit it."));
+            var switcher=new Button{Content=UiText("Open selection in draft"),Padding=new Thickness(8)};
             switcher.SetResourceReference(StyleProperty,"DialogPrimary");
             switcher.Click+=(_,_)=>RestoreDraftSelection();
             list.Children.Add(switcher);
         }
         else if(draftConflict)Paragraph(ConflictText);
-        if(!pending)Paragraph("Karışık alanlarda bir değer seçin veya yazın. Enter veya ✓ ile tümüne uygulayın. Sabit listeler seçiminizle uygulanır.");
+        if(!pending)Paragraph(UiText("For mixed fields, enter a value and press Enter or ✓ to apply to all. List choices apply immediately."));
         if(selection.Select(x=>(string)x["screen"]).Distinct().Count()>1)
-            Paragraph("Seçim birden fazla ekran içeriyor.");
+            Paragraph(UiText("Selection spans multiple screens."));
         foreach(string key in SharedFields(selection))
         {
             if(HasPicker(key))
@@ -71,11 +71,11 @@ internal sealed partial class TagView
             if(flag||key is "Tag" or "TextAlign" or "BorderStyle")
             {
                 var combo=new ComboBox{MinHeight=28,Padding=new Thickness(4),IsEnabled=!pending,MaxDropDownHeight=270};
-                string initial=mixed?"Karışık":value==""?"Kayıt yok":value;
+                string initial=mixed?UiText("Mixed"):value==""?UiText("No record"):value;
                 combo.Items.Add(initial);
                 if(flag)
                 {
-                    foreach(string option in new[]{"Evet","Hayır"})if(option!=initial)combo.Items.Add(option);
+                    foreach(string option in new[]{UiText("Yes"),UiText("No")})if(option!=initial)combo.Items.Add(option);
                 }
                 else if(key is "TextAlign" or "BorderStyle")
                 {
@@ -93,7 +93,7 @@ internal sealed partial class TagView
                     if(combo.SelectedIndex<=0||editing)return;
                     string next=(string)combo.SelectedItem;
                     combo.SelectedIndex=0;
-                    CommitField(key,flag?(next=="Evet").ToString():next);
+                    CommitField(key,flag?(next==UiText("Yes")).ToString():next);
                 };
                 Row(Project.BulkFields[key],combo);
             }
@@ -104,7 +104,7 @@ internal sealed partial class TagView
                 ok.SetResourceReference(StyleProperty,"DialogButton");
                 DockPanel.SetDock(ok,Dock.Right);box.Children.Add(ok);
                 var group=new Grid();
-                var hint=new TextBlock{Text=mixed?"Karışık":"Kayıt yok",FontStyle=FontStyles.Italic,Foreground=Brushes.SlateGray,
+                var hint=new TextBlock{Text=mixed?UiText("Mixed"):UiText("No record"),FontStyle=FontStyles.Italic,Foreground=Brushes.SlateGray,
                     Margin=new Thickness(7,0,0,0),VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false,
                     Visibility=value==""?Visibility.Visible:Visibility.Collapsed};
                 void Changed(string text)
@@ -138,17 +138,17 @@ internal sealed partial class TagView
                 Row(Project.BulkFields[key],box);
             }
         }
-        Paragraph("Tasarım değerleri gösterilir. Scriptler ve koşullar Runtime’da farklı değerler belirleyebilir.");
+        Paragraph(UiText("Design values shown. Scripts and conditions can change Runtime values."));
         var shown=new HashSet<string>(SharedFields(selection)){"Location","Size","Font","WiseProperties_Tag","symbol"};
         var common=((JObject)selection.First()["properties"]).Properties().Select(p=>p.Name)
             .Where(k=>!shown.Contains(k)&&selection.All(x=>x["properties"][k]!=null)).ToList();
         if(selection.All(x=>x["properties"]["symbol"]!=null))common.Add("symbol");
-        if(common.Count>0)Paragraph("Diğer ortak bilgiler",true);
+        if(common.Count>0)Paragraph(UiText("Other shared information"),true);
         foreach(string key in common)
         {
             var values=selection.Select(x=>key=="symbol"?(string)x["properties"]["symbol"]["symbol_id"]:
                 (string)x["rules"][key]??FormatProperty(x["properties"][key])).Distinct().Take(2).ToArray();
-            Row(key,new TextBlock{Text=values.Length>1?"Karışık":values[0],Foreground=Brushes.SlateGray,TextWrapping=TextWrapping.Wrap,MaxHeight=60});
+            Row(key,new TextBlock{Text=values.Length>1?UiText("Mixed"):values[0],Foreground=Brushes.SlateGray,TextWrapping=TextWrapping.Wrap,MaxHeight=60});
         }
         return list;
     }
@@ -160,7 +160,7 @@ internal sealed partial class TagView
         if(!previewButton.IsEnabled)return;
         foreach(var item in layouts.SelectMany(p=>p["items"]))
             if(ids.Contains(((string)item["screen"],(string)item["name"],(string)item["type"])))selection.Add(item);
-        if(selection.Count!=ids.Count){Unpin();info.Text="Taslakta bazı nesneler eşleşmedi. Yeniden seçim yapın.";return;}
+        if(selection.Count!=ids.Count){Unpin();info.Text=UiText("Some controls did not match the draft. Select again.");return;}
         if(selection.Count==0)return;
         RenderSelection(selection.Last());
         inspector.ScrollToVerticalOffset(offset);
@@ -171,8 +171,8 @@ internal sealed partial class TagView
         try
         {
 
-            Require(draft.IsChecked==true||!draft.IsEnabled,"Önce taslak görünümüne geçin.");
-            if(key!="Text"&&key!="WiseProperties_Unit")Require(!string.IsNullOrWhiteSpace(value),"Bir değer girin.");
+            Require(draft.IsChecked==true||!draft.IsEnabled,UiText("Switch to draft view first."));
+            if(key!="Text"&&key!="WiseProperties_Unit")Require(!string.IsNullOrWhiteSpace(value),UiText("Enter a value."));
             if(key is "Minimum" or "Maximum" or "FontSize")value=Project.Number(value).ToString(Inv);
             var targets=selection.Where(x=>{
                 var old=Project.BulkValue(x["properties"],key);
@@ -180,22 +180,22 @@ internal sealed partial class TagView
                     return (string)f["family"]!=value||(float)f["size"]!=(float)chosenFont["size"]||(int)f["style"]!=(int)chosenFont["style"];
                 return old==null||old.ToString()!=value;
             }).Select(x=>new{screenId=(int)x["screenId"],name=(string)x["name"],value}).ToArray();
-            Require(targets.Length>0,"Seçilen nesneler zaten bu değerde.");
+            Require(targets.Length>0,UiText("Selected controls already have this value."));
             var plan=JObject.FromObject(new{fingerprint,draft=draft.IsChecked==true,field=key,updates=targets});
             if(chosenFont!=null)plan["chosenFont"]=chosenFont;
             if(draftConflict)
             {
-                if(MessageBox.Show(this,$"{Project.BulkFields[key]} → {value}\n{targets.Length} nesne değişecek. Orijinal proje dışarıdan değişti. Yalnızca taslağa uygulansın mı?",
-                    "Taslak değişikliği",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                if(AppDialog.Show(this,UiText("{0} → {1}\n{2} controls will change. The original changed externally. Apply only to the draft?", Project.BulkFields[key], value, targets.Length),
+                    UiText("Draft change"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 plan["draftOnlySource"]=Revision(ws.Disk());
             }
-            editing=true;IsEnabled=false;info.Text="Değişiklikler doğrulanıyor…";
+            editing=true;IsEnabled=false;info.Text=UiText("Validating changes…");
             await Task.Run(()=>ws.StageBulk(root,plan,false));
             IsEnabled=true;Staged=true;
             RestoreDraftSelection();
-            if(selection.Count>0)info.Text=Project.BulkFields[key]+" · "+targets.Length+" nesne taslakta güncellendi. Orijinal program değişmedi.";
+            if(selection.Count>0)info.Text=Project.BulkFields[key]+" · "+targets.Length+UiText(" controls updated in draft. Original unchanged.");
         }
-        catch(Exception ex){info.Text=ex.Message;MessageBox.Show(this,ex.Message,"Ortak özellikler",MessageBoxButton.OK,MessageBoxImage.Warning);}
+        catch(Exception ex){info.Text=ex.Message;AppDialog.Show(this,ex.Message,UiText("Shared properties"),MessageBoxButton.OK,MessageBoxImage.Warning);}
         finally{editing=false;IsEnabled=true;}
     }
 }

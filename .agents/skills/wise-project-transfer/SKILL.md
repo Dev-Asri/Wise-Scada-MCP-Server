@@ -1,8 +1,10 @@
 ---
 name: wise-project-transfer
-description: Planlı Wise SCADA çıktıları arasında ekran, etiket, alarm veya script aktarırken uygula.
+description: Transfer selected screens, tags, alarms or scripts between Wise SCADA designs. Supports English and Turkish requests.
 ---
 
-# Seçili aktarım
+# Selective transfer
 
-Tek aktif proje modunda başka bir proje kimliğine aktarım yoktur. Kullanıcının verdiği tasarım planındaki istenen ekran ve gerekli etiketleri aktif taslağa build_project ile ekle. Eklemeden önce mevcut adları get_project ile denetle. compare_projects ile taslak farkını göster.
+Respond in the user's language (English or Turkish).
+
+Single-project mode cannot transfer to another project ID. Check existing names with get_project. Add requested screens and required tags from the supplied design plan to the active draft with build_project. Show draft differences with compare_projects.

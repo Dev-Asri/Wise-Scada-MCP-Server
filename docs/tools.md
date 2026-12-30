@@ -1,6 +1,6 @@
 # MCP tool reference
 
-[README](../README.md) · [Operator guide](guide.md) · [JSON Schema](../Tools.json)
+[README](../README.md) · [Operator guide](guide.md) · [JSON Schema](../Resources/Tools.json)
 
 A dash means no required argument in the schema. Some operations need additional values depending on context. Check the current draft and project before any write.
 

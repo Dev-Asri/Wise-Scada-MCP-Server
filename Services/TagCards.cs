@@ -19,22 +19,22 @@ internal sealed partial class TagView
     internal void VerifyCards()
     {
         var sample=layouts.SelectMany(p=>p["items"]).First();
-        Require(Card(sample)!=null,"Tag bilgi kartı");
+        Require(Card(sample)!=null,UiText("Tag information card"));
         Pin(sample);
-        Require(pinned.Visibility==Visibility.Visible,"Kart sabitleme");
-        Require(original.IsChecked==true&&draft.IsChecked!=true,"Program kaynağı");
+        Require(pinned.Visibility==Visibility.Visible,UiText("Pin card"));
+        Require(original.IsChecked==true&&draft.IsChecked!=true,UiText("Project source"));
         var second=layouts.SelectMany(p=>p["items"]).Skip(1).First();
         Pin(second,true);
-        Require(selection.Count==2,"Çoklu nesne seçimi");
-        Require(SharedFields(selection).Contains("Visible")&&SharedFields(selection).Contains("Enabled"),"Ortak özellikler");
+        Require(selection.Count==2,UiText("Select multiple controls"));
+        Require(SharedFields(selection).Contains("Visible")&&SharedFields(selection).Contains("Enabled"),UiText("Shared properties"));
         SelectArea(new Rect(0,0,preview.Width,preview.Height),false);
-        Require(selection.Count==layouts[0]["items"].Count(),"Alan seçimi");
+        Require(selection.Count==layouts[0]["items"].Count(),UiText("Area selection"));
         SelectArea(new Rect(0,0,preview.Width,preview.Height),true);
-        Require(selection.Count==0,"Alan seçimini kaldır");
+        Require(selection.Count==0,UiText("Clear area selection"));
         SelectPreset(1);
-        Require(selection.Count==layouts[0]["items"].Count(),"Tümünü seç");
+        Require(selection.Count==layouts[0]["items"].Count(),UiText("Select all"));
         SelectPreset(2);
-        Require(selection.Count==0,"Hiçbiri");
+        Require(selection.Count==0,UiText("None"));
         Pin(sample);Pin(second,true);
         var dialog=new BulkWindow(ws);
         dialog.VerifySelection();
@@ -43,7 +43,7 @@ internal sealed partial class TagView
         var model=new TagDetails("class Test { void Load(){var box=Lookup(\"In_0\");box.Minimum=1;box.Maximum=20;box.Enabled=false;} }");
         var test=JObject.Parse("{name:'In_0',properties:{Visible:true},rules:{}}");
         Require(model.Read(test,"Minimum")=="1 (script)"&&model.Read(test,"Maximum")=="20 (script)"&&
-            model.Read(test,"Enabled")=="false (script)"&&model.Read(test,"Visible")=="Evet","Tag özellikleri");
+            model.Read(test,"Enabled")=="false (script)"&&model.Read(test,"Visible")==UiText("Yes"),UiText("Tag properties"));
     }
     static IEnumerable<string> Links(JToken item)=>item["connections"].Values<string>();
     TagDetails Details(JToken item)=>scriptIndex.TryGetValue((string)item["script"]??"",out var entry)?entry:noScript;
@@ -67,8 +67,8 @@ internal sealed partial class TagView
     }
     IEnumerable<JToken> Related(JToken item)=>Links(item).SelectMany(t=>users[t]).Distinct();
     static string State(string code)=>code switch {
-        "valid"=>"Geçerli","animation"=>"Animasyon","unknown"=>"Okunamadı","script"=>"Scriptte geçiyor",
-        "empty"=>"Bağlantı eksik","review"=>"İncelenmeli","undefined"=>"Tanımsız tag",_=>"Sabit nesne"};
+        "valid"=>UiText("Valid"),"animation"=>UiText("Animation"),"unknown"=>UiText("Unreadable"),"script"=>UiText("Referenced in script"),
+        "empty"=>UiText("Missing binding"),"review"=>UiText("Review required"),"undefined"=>UiText("Undefined tag"),_=>UiText("Static control")};
     FrameworkElement Card(JToken item)
     {
         string status=(string)item["status"],name=(string)item["name"];
@@ -90,17 +90,17 @@ internal sealed partial class TagView
         }
         Heading(name+"  ·  "+item["type"]);
         Heading("● "+State(status),status=="static"?Brushes.SlateGray:ColorFor(status));
-        Line("Ekran",(string)item["screen"]);
-        Line("Öneri",(string)item["suggestion"]);
-        Line("Hedef ekran",model.Route(name));
+        Line(UiText("Screen"),(string)item["screen"]);
+        Line(UiText("Suggestion"),(string)item["suggestion"]);
+        Line(UiText("Target screen"),model.Route(name));
         bool pending=original.IsChecked==true&&draft.IsEnabled;
         var keys=SharedFields(new[]{item}).Where(HasPicker).ToArray();
         if(keys.Length>0)
         {
-            Heading("Görünüm");
+            Heading(UiText("View"));
             if(pending)
             {
-                var open=new Button{Content="Seçimi taslakta aç",Padding=new Thickness(6)};
+                var open=new Button{Content=UiText("Open selection in draft"),Padding=new Thickness(6)};
                 open.SetResourceReference(StyleProperty,"DialogPrimary");
                 open.Click+=(_,_)=>RestoreDraftSelection();
                 list.Children.Add(open);
@@ -115,46 +115,46 @@ internal sealed partial class TagView
         }
         bool web=(string)item["type"]=="WebView2";
         if(web)list.Children.Add(WebTagList(item));
-        Line("Birim",(string)props["WiseProperties_Unit"]);
+        Line(UiText("Unit"),(string)props["WiseProperties_Unit"]);
         Line("Min",model.Read(item,"Minimum"));
         Line("Max",model.Read(item,"Maximum"));
         Line("Enabled",model.Read(item,"Enabled"));
         Line("Visible",model.Read(item,"Visible"));
-        Line("Ondalık",props["DecimalPlaces"]?.ToString());
-        Line("Salt okunur",props["ReadOnly"]?.ToString());
+        Line(UiText("Decimals"),props["DecimalPlaces"]?.ToString());
+        Line(UiText("Read only"),props["ReadOnly"]?.ToString());
         if(!web)foreach(string key in Links(item))
         {
             Heading(key,Brushes.Teal);
-            Line("Bağlantı",props["symbol"]?["symbol_tag"]?.ToString()==key?"Sembol":
-                props["WiseProperties_Tag"]?.ToString()==key?"Doğrudan":"Koşul / diğer");
+            Line(UiText("Binding"),props["symbol"]?["symbol_tag"]?.ToString()==key?UiText("Symbol"):
+                props["WiseProperties_Tag"]?.ToString()==key?UiText("Direct"):UiText("Condition / other"));
             if(tagIndex.TryGetValue(key,out var tag))
             {
-                Line("Tip",(string)tag["type"]);
-                Line("Adres",(string)tag["address"]);
-                Line("Ağ / grup",tag["network"]+" · "+tag["group"]);
-                Line("Protokol",(string)tag["protocol"]);
-                Line("Açıklama",(string)tag["description"]);
+                Line(UiText("Type"),(string)tag["type"]);
+                Line(UiText("Address"),(string)tag["address"]);
+                Line(UiText("Network / group"),tag["network"]+" · "+tag["group"]);
+                Line(UiText("Protocol"),(string)tag["protocol"]);
+                Line(UiText("Description"),(string)tag["description"]);
             }
             var hits=users[key];
-            Line("Kullanım",$"{hits.Count} nesne · {hits.Select(x=>(string)x["screen"]).Distinct().Count()} ekran");
+            Line(UiText("Usage"),UiText("{0} controls · {1} screens",hits.Count,hits.Select(x=>(string)x["screen"]).Distinct().Count()));
         }
         if(props["symbol"] is JObject symbol)
         {
-            Line("Sembol",(string)symbol["symbol_id"]);
-            Line("Pasif renk",(string)symbol["symbol_color"]??"Özgün");
-            Line("Aktif renk",(string)symbol["symbol_on_color"]);
+            Line(UiText("Symbol"),(string)symbol["symbol_id"]);
+            Line(UiText("Inactive color"),(string)symbol["symbol_color"]??UiText("Original"));
+            Line(UiText("Active color"),(string)symbol["symbol_on_color"]);
         }
         foreach(var rule in ((JObject)item["rules"]).Properties())
             Line(rule.Name.Replace("WiseProperties_",""),rule.Value.ToString());
         var coord=Regex.Match(name,@"^(?:Halka|Sise|Koord)_(\d+)_(\d+)$");
-        if(coord.Success)Line("Satır / sütun",coord.Groups[1].Value+" / "+coord.Groups[2].Value);
-        Line("Konum",item["loc"][0]+" , "+item["loc"][1]);
-        Line("Boyut",item["size"][0]+" × "+item["size"][1]);
-        Line("Ekran scripti",(string)item["script"]);
-        Line("Not",(string)item["comment"]);
+        if(coord.Success)Line(UiText("Row / column"),coord.Groups[1].Value+" / "+coord.Groups[2].Value);
+        Line(UiText("Position"),item["loc"][0]+" , "+item["loc"][1]);
+        Line(UiText("Size"),item["size"][0]+" × "+item["size"][1]);
+        Line(UiText("Screen script"),(string)item["script"]);
+        Line(UiText("Note"),(string)item["comment"]);
         {
             var matches=Related(item).ToList();
-            if(matches.Count>0)Heading("Tag kullanım yerleri");
+            if(matches.Count>0)Heading(UiText("Tag usage"));
             foreach(var hit in matches)
             {
                 var button=new Button{Content=hit["screen"]+" / "+hit["name"],Margin=new Thickness(0,2,0,2),Padding=new Thickness(5)};
@@ -186,7 +186,7 @@ internal sealed partial class TagView
     {
         active=item;
         var box=new DockPanel();
-        var close=new Button{Content="Seçimi temizle ("+selection.Count+")",Margin=new Thickness(8),Padding=new Thickness(6)};
+        var close=new Button{Content=UiText("Clear selection (")+selection.Count+")",Margin=new Thickness(8),Padding=new Thickness(6)};
         close.SetResourceReference(StyleProperty,"DialogButton");
         close.Click+=(_,_)=>Unpin();
         DockPanel.SetDock(close,Dock.Top);box.Children.Add(close);
@@ -217,23 +217,23 @@ internal sealed partial class TagView
             void Add(string title,Action action)
             {
                 var cmd=new MenuItem{Header=title};
-                cmd.Click+=(_,_)=>{try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,Title);}};
+                cmd.Click+=(_,_)=>{try{action();}catch(Exception ex){AppDialog.Show(this,ex.Message,Title,MessageBoxButton.OK,MessageBoxImage.Error);}};
                 menu.Items.Add(cmd);
             }
-            Add("Özellikleri göster",()=>Pin(item));
-            Add("Nesne adını kopyala",()=>Clipboard.SetText((string)item["name"]));
+            Add(UiText("Show properties"),()=>Pin(item));
+            Add(UiText("Copy control name"),()=>Clipboard.SetText((string)item["name"]));
             if((string)item["type"]=="WebView2"&&Links(item).Any())
-                Add("WebView2 tag listesini kopyala",()=>Clipboard.SetText(string.Join(Environment.NewLine,Links(item))));
+                Add(UiText("Copy WebView2 tag list"),()=>Clipboard.SetText(string.Join(Environment.NewLine,Links(item))));
             else foreach(string tag in Links(item))
             {
-                Add("Tag adını kopyala · "+tag,()=>Clipboard.SetText(tag));
+                Add(UiText("Copy tag name · ")+tag,()=>Clipboard.SetText(tag));
                 if(tagIndex.TryGetValue(tag,out var data)&&!string.IsNullOrWhiteSpace((string)data["address"]))
-                    Add("Adresi kopyala · "+data["address"],()=>Clipboard.SetText((string)data["address"]));
+                    Add(UiText("Copy address · ")+data["address"],()=>Clipboard.SetText((string)data["address"]));
             }
-            if(Links(item).Any())Add("Kullanım yerlerini göster",()=>Pin(item));
+            if(Links(item).Any())Add(UiText("Show usage"),()=>Pin(item));
             string script=(string)item["script"]??"";
             if(sources.TryGetValue(script,out var code))
-                Add("Ekran scriptini göster",()=>{
+                Add(UiText("Show screen script"),()=>{
                     var text=new TextBox{Text=code,FontFamily=new FontFamily("Consolas"),IsReadOnly=true,Padding=new Thickness(12),
                         HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
                     var index=code.IndexOf("\""+item["name"]+"\"",StringComparison.Ordinal);
@@ -241,7 +241,7 @@ internal sealed partial class TagView
                     new Window{Owner=this,Title=script,Width=800,Height=510,Content=text,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog();
                 });
             if((string)item["status"] is "empty" or "review" or "undefined" or "unknown")
-                Add("Düzeltme önerilerini aç",()=>{
+                Add(UiText("Open repair suggestions"),()=>{
                     var dialog=new RepairWindow(ws){Owner=this};
                     dialog.ShowDialog();
                     if(dialog.Staged){draft.IsChecked=true;live.IsChecked=false;Reload();}
@@ -258,13 +258,13 @@ internal sealed partial class TagView
         panel.Children.Add(header);
         if(keys.Count==0)
         {
-            header.Text=(string)item["status"]=="unknown"?"WISE_TAGS listesi okunamadı.":"HTML içinde WISE_TAGS bildirimi yok.";
+            header.Text=(string)item["status"]=="unknown"?UiText("Cannot read WISE_TAGS list."):UiText("No WISE_TAGS declaration in HTML.");
             return panel;
         }
         var search=new TextBox{Padding=new Thickness(5),Margin=new Thickness(0,5,0,5)};
         var results=new ListBox{MaxHeight=185,MinHeight=32};
         var detail=new TextBlock{Margin=new Thickness(1,6,1,5),TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkSlateGray};
-        var copy=new Button{Content="Seçili tagı kopyala",Padding=new Thickness(6)};
+        var copy=new Button{Content=UiText("Copy selected tag"),Padding=new Thickness(6)};
         copy.SetResourceReference(StyleProperty,"DialogButton");
         panel.Children.Add(search);panel.Children.Add(results);panel.Children.Add(detail);panel.Children.Add(copy);
         void Filter()
@@ -274,22 +274,22 @@ internal sealed partial class TagView
                 string text=k+" "+data?["type"]+" "+data?["address"]+" "+data?["description"];
                 return text.IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
             }).ToList();
-            header.Text=$"WebView2 · {matches.Count}/{keys.Count} tag   /   Ad, tip veya adres ara";
+            header.Text=UiText("WebView2 · {0}/{1} tags   /   Search name, type or address", matches.Count, keys.Count);
             results.ItemsSource=matches;results.SelectedIndex=matches.Count==0?-1:0;
         }
         results.SelectionChanged+=(_,_)=>{
             string key=results.SelectedItem as string;
             copy.IsEnabled=key!=null;
-            if(key==null){detail.Text="Eşleşme yok.";return;}
-            if(!tagIndex.TryGetValue(key,out var data)){detail.Text=key+" · Tanımsız tag";return;}
+            if(key==null){detail.Text=UiText("No matches.");return;}
+            if(!tagIndex.TryGetValue(key,out var data)){detail.Text=key+UiText(" · Undefined tag");return;}
             detail.Text=key+"\n"+data["type"]+" · "+data["protocol"]+" · "+data["group"]+
-                "\nAdres  "+((string)data["address"] is string a&&a.Length>0?a:"—")+
-                "\n"+data["description"]+"\nTasarım bağlantısı · Canlı değer okunmuyor.";
+                UiText("\nAddress  ")+((string)data["address"] is string a&&a.Length>0?a:"—")+
+                "\n"+data["description"]+UiText("\nDesign binding · No live value read.");
         };
         search.TextChanged+=(_,_)=>Filter();
         copy.Click+=(_,_)=>{
             try{if(results.SelectedItem is string key)Clipboard.SetText(key);}
-            catch(System.Runtime.InteropServices.COMException){info.Text="Panoya erişilemedi.";}
+            catch(System.Runtime.InteropServices.COMException){info.Text=UiText("Clipboard unavailable.");}
         };
         Filter();
         return panel;

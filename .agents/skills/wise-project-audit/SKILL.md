@@ -1,10 +1,10 @@
 ---
 name: wise-project-audit
-description: Wise SCADA proje hatası, sağlık taraması veya salt okunur rapor istendiğinde uygula.
+description: Check Wise SCADA project health and report issues without editing. Supports English and Turkish requests.
 ---
 
-# Proje hata kontrolü
+# Project audit
 
-list_projects ile kimliği bul, audit_project çağır. CRC veya eksik dosya hatasında etkilenen kapsamı doğrulanamadı olarak işaretle. dependencies ile eksik nesne başvurularını incele. Script varsa check_scripts sonuçlarını ayrı raporla.
+Respond in the user's language (English or Turkish).
 
-Raporda proje kimliği, sürüm, parmak izi, hatalar, uyarılar ve test edilmemiş alanlar bulunsun. Geometri uyarısını derleme hatası sayma. Denetim talebinde proje üretme.
+Use list_projects to identify the target, then audit_project. Mark areas affected by CRC or missing file errors as unverified. Examine unresolved references with dependencies. Report check_scripts separately for scripts. Include project ID, version, fingerprint, errors, warnings and untested areas. Distinguish layout warnings from compilation failures. Leave the project unchanged.

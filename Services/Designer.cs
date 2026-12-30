@@ -116,7 +116,7 @@ internal sealed partial class Project
             {
                 needsTimer=true;
                 double lo=(double?)c["minimum"]??0, hi=(double?)c["maximum"]??100;
-                Require(hi>lo && !double.IsInfinity(hi-lo),"Gösterge aralığı geçersiz");
+                Require(hi>lo && !double.IsInfinity(hi-lo),UiText("Invalid gauge range"));
                 string v=$"Math.Max(0, Math.Min(1, (Convert.ToDouble(TagRead(\"{tag}\")) - ({Num(lo)})) / ({Num(hi)} - ({Num(lo)}))))";
                 if(kind=="ProgressBar") lines.Add($"if (c{i} != null) timer.Tick += delegate {{ ((ProgressBar)c{i}).Value = (int)(100 * {v}); }};");
                 else lines.Add($$"""
@@ -181,18 +181,18 @@ public class MainClass {
         string value;ushort size;
         switch(type)
         {
-            case "BOOL": Require(n==0||n==1,"BOOL 0/1 olmalı"); value=n==0?"false":"true"; size=0; break;
-            case "SINT": Require(n==(sbyte)n,"SINT aralığı geçersiz"); value=((sbyte)n).ToString(Inv); size=1; break;
-            case "USINT": Require(n==(byte)n,"USINT aralığı geçersiz"); value=((byte)n).ToString(Inv); size=1; break;
-            case "INT": Require(n==(short)n,"INT aralığı geçersiz"); value=((short)n).ToString(Inv); size=2; break;
-            case "UINT": Require(n==(ushort)n,"UINT aralığı geçersiz"); value=((ushort)n).ToString(Inv); size=2; break;
-            case "DINT": Require(n==(int)n,"DINT aralığı geçersiz"); value=((int)n).ToString(Inv); size=4; break;
-            case "UDINT": Require(n==(uint)n,"UDINT aralığı geçersiz"); value=((uint)n).ToString(Inv); size=4; break;
-            case "LINT": Require(n>=-9e15&&n<=9e15&&n==Math.Truncate(n),"LINT aralığı geçersiz"); value=((long)n).ToString(Inv); size=8; break;
-            case "ULINT": Require(n>=0&&n<=9e15&&n==Math.Truncate(n),"ULINT aralığı geçersiz"); value=((ulong)n).ToString(Inv); size=8; break;
-            case "REAL": Require(Math.Abs(n)<=3.4e38,"REAL aralığı geçersiz"); value=n.ToString("g8",Inv).Replace(".", (string)Header["decimal"]); size=4; break;
-            case "LREAL": Require(!double.IsInfinity(n)&&!double.IsNaN(n),"LREAL aralığı geçersiz"); value=n.ToString("G15",Inv).Replace(".", (string)Header["decimal"]); size=8; break;
-            default: throw new InvalidDataException("Desteklenmeyen etiket türü: "+type);
+            case "BOOL": Require(n==0||n==1,UiText("BOOL must be 0 or 1")); value=n==0?"false":"true"; size=0; break;
+            case "SINT": Require(n==(sbyte)n,UiText("Invalid SINT range")); value=((sbyte)n).ToString(Inv); size=1; break;
+            case "USINT": Require(n==(byte)n,UiText("Invalid USINT range")); value=((byte)n).ToString(Inv); size=1; break;
+            case "INT": Require(n==(short)n,UiText("Invalid INT range")); value=((short)n).ToString(Inv); size=2; break;
+            case "UINT": Require(n==(ushort)n,UiText("Invalid UINT range")); value=((ushort)n).ToString(Inv); size=2; break;
+            case "DINT": Require(n==(int)n,UiText("Invalid DINT range")); value=((int)n).ToString(Inv); size=4; break;
+            case "UDINT": Require(n==(uint)n,UiText("Invalid UDINT range")); value=((uint)n).ToString(Inv); size=4; break;
+            case "LINT": Require(n>=-9e15&&n<=9e15&&n==Math.Truncate(n),UiText("Invalid LINT range")); value=((long)n).ToString(Inv); size=8; break;
+            case "ULINT": Require(n>=0&&n<=9e15&&n==Math.Truncate(n),UiText("Invalid ULINT range")); value=((ulong)n).ToString(Inv); size=8; break;
+            case "REAL": Require(Math.Abs(n)<=3.4e38,UiText("Invalid REAL range")); value=n.ToString("g8",Inv).Replace(".", (string)Header["decimal"]); size=4; break;
+            case "LREAL": Require(!double.IsInfinity(n)&&!double.IsNaN(n),UiText("Invalid LREAL range")); value=n.ToString("G15",Inv).Replace(".", (string)Header["decimal"]); size=8; break;
+            default: throw new InvalidDataException(UiText("Unsupported tag type: ")+type);
         }
         return (type,size,value);
     }
@@ -217,7 +217,7 @@ public class MainClass {
     static NetworkModel CreateNetworkModel(int id,string name,string protocol,JObject spec)
     {
         string proto=NormalizeProtocol(protocol);
-        Require(KnownExternalProtocols.Contains(proto),"Desteklenmeyen protokol: "+protocol);
+        Require(KnownExternalProtocols.Contains(proto),UiText("Unsupported protocol: ")+protocol);
         string ip=((string)spec?["ip"]??"").Trim();
         string port=((string)spec?["port"]??"").Trim();
         string adapter=((string)spec?["adapter"]??"All").Trim();
@@ -283,7 +283,7 @@ public class MainClass {
         if(spec["protocol"]!=null && !string.IsNullOrWhiteSpace((string)spec["protocol"]))
         {
             string proto=NormalizeProtocol((string)spec["protocol"]);
-            Require(net.Protocol=="Internal"?proto=="Internal":KnownExternalProtocols.Contains(proto),"Desteklenmeyen protokol: "+proto);
+            Require(net.Protocol=="Internal"?proto=="Internal":KnownExternalProtocols.Contains(proto),UiText("Unsupported protocol: ")+proto);
             net.Protocol=proto;
             foreach(var d in net.Devices)if(d.System==0)d.Protocol=proto;
         }
@@ -316,7 +316,7 @@ public class MainClass {
     {
         if(planNetworks.Count==0)return;
         var ids=Ids("Network");
-        Require(ids.Length>0&&ids[0]==0,"Network_0 bulunamadı");
+        Require(ids.Length>0&&ids[0]==0,UiText("Network_0 not found"));
         var list=ids.Select(ReadNetwork).ToList();
         int oldCount=list.Count;
         foreach(var spec in planNetworks)
@@ -328,7 +328,7 @@ public class MainClass {
             int idx=-1;
             if(reqId.HasValue)
             {
-                Require(reqId.Value>=0&&reqId.Value<list.Count,"Geçersiz ağ kimliği: "+reqId.Value);
+                Require(reqId.Value>=0&&reqId.Value<list.Count,UiText("Invalid network ID: ")+reqId.Value);
                 idx=reqId.Value;
             }
             else if(name.Length>0)
@@ -336,7 +336,7 @@ public class MainClass {
 
             if(del)
             {
-                Require(idx>0,"Silinecek harici ağ bulunamadı (Network_0 silinemez)");
+                Require(idx>0,UiText("External network to delete not found (Network_0 cannot be deleted)"));
                 list.RemoveAt(idx);
                 continue;
             }
@@ -347,14 +347,14 @@ public class MainClass {
                     string np=NormalizeProtocol((string)spec["protocol"]);
                     idx=list.FindIndex(n=>NormalizeProtocol(n.Protocol).Equals(np,StringComparison.OrdinalIgnoreCase));
                 }
-                Require(idx>=0,"Güncellenecek ağ bulunamadı: "+(name.Length>0?name:reqId?.ToString()));
+                Require(idx>=0,UiText("Network to update not found: ")+(name.Length>0?name:reqId?.ToString()));
                 ApplyNetworkPatch(list[idx],spec);
             }
             else
             {
-                Require(idx<0,"Yinelenen ağ adı: "+name);
+                Require(idx<0,UiText("Duplicate network name: ")+name);
                 string proto=(string)spec["protocol"]??"";
-                Require(!string.IsNullOrWhiteSpace(proto),"Yeni ağ için protocol gerekli");
+                Require(!string.IsNullOrWhiteSpace(proto),UiText("A new network requires protocol"));
                 list.Add(CreateNetworkModel(list.Count,name,proto,spec));
             }
         }
@@ -378,7 +378,7 @@ public class MainClass {
             string db=((string)h["database"]??"Database").Trim();
             string tbl=((string)h["table"]??"").Trim();
             string col=((string)h["column"]??"").Trim();
-            Require(db.Length>0&&tbl.Length>0&&col.Length>0,"Historical kaydı database, table ve column gerektirir");
+            Require(db.Length>0&&tbl.Length>0&&col.Length>0,UiText("A historical entry requires database, table and column"));
             outArr.Add(new JObject{{"Database",db},{"Table",tbl},{"Column",col}});
         }
         return Json(outArr);
@@ -388,7 +388,7 @@ public class MainClass {
     {
         if(planTags.Count==0)return;
         var netIds=Ids("Network");
-        Require(netIds.Length>0&&netIds[0]==0,"Network_0 bulunamadı");
+        Require(netIds.Length>0&&netIds[0]==0,UiText("Network_0 not found"));
         var networks=netIds.ToDictionary(id=>id,ReadNetwork);
         var modified=new HashSet<int>();
         bool addedNetwork=false;
@@ -472,10 +472,10 @@ public class MainClass {
             var existing=FindTag(name);
             if(del)
             {
-                Require(existing!=null,"Silinecek etiket bulunamadı: "+name);
+                Require(existing!=null,UiText("Tag to delete not found: ")+name);
                 var (dNetId,dDev,dTag)=existing.Value;
                 Require(dDev.System==0&&!string.Equals(dDev.Symbol,"System",StringComparison.OrdinalIgnoreCase),
-                    "Sistem etiketi silinemez: "+name);
+                    UiText("Cannot delete system tag: ")+name);
                 dDev.Tags.Remove(dTag);
                 if(dDev.Tags.Count==0&&dNetId==0&&dDev.System==0)networks[dNetId].Devices.Remove(dDev);
                 modified.Add(dNetId);
@@ -498,10 +498,10 @@ public class MainClass {
 
             if(existing!=null)
             {
-                Require(allowUpdate,"Yinelenen tag "+name);
+                Require(allowUpdate,UiText("Duplicate tag ")+name);
                 var (oldNetId,oldDev,oldTag)=existing.Value;
                 Require(oldDev.System==0&&!string.Equals(oldDev.Symbol,"System",StringComparison.OrdinalIgnoreCase),
-                    "Sistem etiketi güncellenemez: "+name);
+                    UiText("Cannot update system tag: ")+name);
 
                 bool movingToExt=toExternal && (oldNetId==0 || (reqNet.Length>0 &&
                     !networks[oldNetId].Symbol.Equals(reqNet,StringComparison.OrdinalIgnoreCase) &&
@@ -618,7 +618,7 @@ public class MainClass {
     {
         string s=(hex??"").Trim().TrimStart('#');
         uint val=0;
-        Require(s.Length is 6 or 8 && uint.TryParse(s,NumberStyles.HexNumber,Inv,out val),"Geçersiz renk: "+hex);
+        Require(s.Length is 6 or 8 && uint.TryParse(s,NumberStyles.HexNumber,Inv,out val),UiText("Invalid color: ")+hex);
         uint argb=s.Length==6?(0xFF000000u|val):val;
         return Pack(w=>{w.Write("color");w.Write("argb");w.Write(unchecked((int)argb));});
     }
@@ -687,7 +687,7 @@ public class MainClass {
     static string EditorName(string name)
     {
         if(name.Contains('_'))return name;
-        Require(name.Length<=46,"Bileşen adı _0 ekiyle 48 karakteri aşamaz: "+name);
+        Require(name.Length<=46,UiText("Control name including _0 cannot exceed 48 characters: ")+name);
         return name+"_0";
     }
     static byte[] ScaleFontProp(byte[] raw,double factor)
@@ -745,12 +745,12 @@ public class MainClass {
         {
             string requested=(string)item["name"],rawKind=(string)item["kind"],kind=rawKind;
             string name=EditorName(requested);
-            Require(seen.Add(name),"Yinelenen bileşen "+name);
+            Require(seen.Add(name),UiText("Duplicate control ")+name);
             var c=page.Controls.SingleOrDefault(v=>v.Name.Equals(name,StringComparison.OrdinalIgnoreCase))
                 ??page.Controls.SingleOrDefault(v=>v.Name.Equals(requested,StringComparison.OrdinalIgnoreCase));
             if((bool?)item["delete"]??false)
             {
-                Require(c!=null,"Silinecek bileşen bulunamadı: "+requested);
+                Require(c!=null,UiText("Control to delete not found: ")+requested);
                 page.Controls.Remove(c);
                 continue;
             }
@@ -758,40 +758,40 @@ public class MainClass {
             if(kind=="Trend")kind="Panel";
             if(c==null)
             {
-                Require(kind!=null,"Yeni bileşen için kind gerekli");
+                Require(kind!=null,UiText("A new control requires kind"));
                 int addr=page.Controls.Select(x=>int.Parse(x.Fields[0])).DefaultIfEmpty(-1).Max()+1;
                 c=new Element(addr.ToString(),name,kind,"");
                 page.Controls.Add(c);
             }
             else
             {
-                Require(name==c.Name && (kind==null||kind==c.Fields[2]),"Bileşen tipi veya adı uyuşmuyor");
+                Require(name==c.Name && (kind==null||kind==c.Fields[2]),UiText("Control type or name mismatch"));
                 kind=c.Fields[2];
             }
             var pos=c.Props.ContainsKey("Location")?c.Pair("Location"):new[]{0,0};
             var dims=c.Props.ContainsKey("Size")?c.Pair("Size"):new[]{100,30};
             int x=(int?)item["x"]??pos[0],y=(int?)item["y"]??pos[1];
             int cw=(int?)item["width"]??dims[0],ch=(int?)item["height"]??dims[1];
-            Require(x+cw<=width && y+ch<=height,name+" ekran dışında");
+            Require(x+cw<=width && y+ch<=height,name+UiText(" outside screen bounds"));
             c.Props["Location"]=Geometry(template,"StoredLocation",x,y);
             c.Props["Size"]=Geometry(template,"Size",cw,ch);
             ApplyStyle(c,item,kind);
             if(kind=="Symbol")ApplySymbol(c,item,tags);
-            else Require(!item.Properties().Any(p=>p.Name.StartsWith("symbol_")),"Symbol nesnesi gerekli");
+            else Require(!item.Properties().Any(p=>p.Name.StartsWith("symbol_")),UiText("Symbol control required"));
             if(item["color_binding"] is JObject colors)
             {
                 string symbol=(string)colors["tag"];
-                Require(tags.TryGetValue(symbol,out var dataType) && dataType is "BOOL" or "SYSTEM_BOOL","Renk için BOOL tag gerekli: "+symbol);
-                Require(kind is "Label" or "Button" or "Panel" or "TextBox","Renk koşulu desteklenmiyor: "+kind);
+                Require(tags.TryGetValue(symbol,out var dataType) && dataType is "BOOL" or "SYSTEM_BOOL",UiText("Color binding requires a BOOL tag: ")+symbol);
+                Require(kind is "Label" or "Button" or "Panel" or "TextBox",UiText("Unsupported color condition: ")+kind);
                 c.Props["WiseProperties_Back Color"]=ColorConditions(symbol,(string)colors["on"],(string)colors["off"]);
                 if(colors["fore_on"]!=null || colors["fore_off"]!=null)
                 {
-                    Require(colors["fore_on"]!=null && colors["fore_off"]!=null,"İki yazı rengi gerekli");
+                    Require(colors["fore_on"]!=null && colors["fore_off"]!=null,UiText("Two text colors required"));
                     c.Props["WiseProperties_Fore Color"]=ColorConditions(symbol,(string)colors["fore_on"],(string)colors["fore_off"]);
                 }
                 if((bool?)colors["caption_only"]==true)
                 {
-                    Require(kind=="Label" && (string)item["tag"]==null,"Sabit başlık yalnızca değersiz Label için");
+                    Require(kind=="Label" && (string)item["tag"]==null,UiText("Only unbound labels support fixed captions"));
                     c.Props.Remove("WiseProperties_Tag");
                 }
             }
@@ -801,7 +801,7 @@ public class MainClass {
             if(kind=="WebView2")
             {
                 var webTags=(item["tags"] as JArray)?.Values<string>().Where(s=>!string.IsNullOrEmpty(s)).Distinct().ToList()??new List<string>();
-                foreach(string wt in webTags)Require(tags.ContainsKey(wt),"Bilinmeyen WebView2 tag "+wt);
+                foreach(string wt in webTags)Require(tags.ContainsKey(wt),UiText("Unknown WebView2 tag ")+wt);
                 if((string)item["html"] is string html)
                 {
                     string prefix=webTags.Count>0 && !html.Contains("<!--WISE_TAGS")
@@ -829,12 +829,12 @@ public class MainClass {
             }
             else if((string)item["tag"] is string tag)
             {
-                Require(tags.TryGetValue(tag,out string type),"Bilinmeyen tag "+tag);
+                Require(tags.TryGetValue(tag,out string type),UiText("Unknown tag ")+tag);
                 Require(kind switch {
                     "Button" or "CheckBox" or "Ellipse"=>type=="BOOL",
                     "Label" or "TextBox"=>true,
                     "NumericUpDown" or "Panel" or "ProgressBar" or "CircularGauge" or "LinearGauge" or "NumericIndicator"=>IsNumericType(type),
-                    _=>false},"Geçersiz tag bağlantısı");
+                    _=>false},UiText("Invalid tag binding"));
                 if(nativeLabels && kind is "Label" or "TextBox" or "NumericUpDown" or "CheckBox" or "Button" or "ProgressBar" or "CircularGauge" or "LinearGauge" or "NumericIndicator")
                 {
                     c.Props["WiseProperties_Tag"]=Text(tag);
@@ -846,11 +846,11 @@ public class MainClass {
                 binding["name"]=c.Name;
                 links.Add((binding,kind));
             }
-            else Require(rawKind!="Trend","Trend için tag gerekli");
+            else Require(rawKind!="Trend",UiText("Trend requires a tag"));
         }
         if(links.Count>0)
         {
-            Require(fields[3]=="" && (string)spec["script"]==null,"Ekran scripti dolu");
+            Require(fields[3]=="" && (string)spec["script"]==null,UiText("Screen script already exists"));
             fields[3]="McpScreen"+fields[0];
             page.Props["WiseWrittenEvents"]=Text("Screen_Load");
             scripts.Add(new JObject{{"name",fields[3]},{"source",Bind(links)}});
@@ -863,7 +863,7 @@ public class MainClass {
         UpsertNetworks(plan.Rows("networks").ToList());
         var planTags=plan.Rows("tags").ToList();
         var seenPlan=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var t in planTags)Require(seenPlan.Add((string)t["name"]),"Yinelenen tag "+(string)t["name"]);
+        foreach(var t in planTags)Require(seenPlan.Add((string)t["name"]),UiText("Duplicate tag ")+(string)t["name"]);
         UpsertTags(planTags);
         var tags=Tags().ToDictionary(t=>(string)t["name"],t=>(string)t["group"]=="System" && (string)t["type"]=="BOOL"?"SYSTEM_BOOL":(string)t["type"],StringComparer.OrdinalIgnoreCase);
         var scripts=plan.Rows("scripts").ToList();
@@ -880,21 +880,21 @@ public class MainClass {
             if(del)
             {
                 int idx=id.HasValue?id.Value-1:screenList.FindIndex(s=>s.Name.Equals(sname,StringComparison.OrdinalIgnoreCase));
-                Require(idx>=0&&idx<screenList.Count,"Silinecek ekran bulunamadı");
-                Require(deletedScreens.Add(idx),"Ekran zaten silinmiş");
+                Require(idx>=0&&idx<screenList.Count,UiText("Screen to delete not found"));
+                Require(deletedScreens.Add(idx),UiText("Screen already deleted"));
                 continue;
             }
             if(id.HasValue)
             {
-                Require(id.Value>=1&&id.Value<=screenList.Count,"Ekran kimliği geçersiz");
-                Require(changedScreens.Add(id.Value),"Ekran kimliği yinelendi");
+                Require(id.Value>=1&&id.Value<=screenList.Count,UiText("Invalid screen ID"));
+                Require(changedScreens.Add(id.Value),UiText("Duplicate screen ID"));
                 Edit(screenList[id.Value-1],spec,template,tags,scripts,nativeLabels);
             }
             else
             {
-                Require(sname!=null,"Yeni ekran için name gerekli");
+                Require(sname!=null,UiText("A new screen requires name"));
                 int newId=screenList.Count+1;
-                Require(newId<=9999,"Ekran sınırı aşıldı");
+                Require(newId<=9999,UiText("Screen limit exceeded"));
                 var page=new Element(newId.ToString(Inv),"","","","");
                 Edit(page,spec,template,tags,scripts,nativeLabels);
                 screenList.Add(page);
@@ -904,7 +904,7 @@ public class MainClass {
         if(deletedScreens.Count>0)
         {
             var kept=screenList.Where((_,idx)=>!deletedScreens.Contains(idx)).ToList();
-            Require(kept.Count>=1,"Projede en az 1 ekran kalmalı");
+            Require(kept.Count>=1,UiText("A project must retain at least one screen"));
             for(int i=0;i<kept.Count;i++)
             {
                 var page=kept[i];
@@ -938,16 +938,16 @@ public class MainClass {
                 int idx=alarmList.FindIndex(x=>x.Symbol.Equals(aname,StringComparison.OrdinalIgnoreCase));
                 if(del)
                 {
-                    Require(idx>=0,"Silinecek alarm bulunamadı: "+aname);
+                    Require(idx>=0,UiText("Alarm to delete not found: ")+aname);
                     alarmList.RemoveAt(idx);
                     continue;
                 }
                 string tag=(string)a["tag"],op=(string)a["operator"];
                 Require(!string.IsNullOrEmpty(tag)&&!string.IsNullOrEmpty(op)&&a["threshold"]!=null&&!string.IsNullOrEmpty((string)a["message"]),
-                    "Alarm için tag, operator, threshold ve message gerekli");
+                    UiText("An alarm requires tag, operator, threshold and message"));
                 int threshold=(int)a["threshold"];
                 Require(tags.TryGetValue(tag,out string type) && (IsNumericType(type) ||
-                    ((type=="BOOL"||type=="SYSTEM_BOOL") && op=="=" && (threshold==0||threshold==1))),"Geçersiz alarm etiketi");
+                    ((type=="BOOL"||type=="SYSTEM_BOOL") && op=="=" && (threshold==0||threshold==1))),UiText("Invalid alarm tag"));
                 string setStr=(type=="BOOL"||type=="SYSTEM_BOOL")?(threshold==0?"false":"true"):threshold.ToString(Inv);
                 // Wise resolves unquoted Set values as tag names, including numeric literals.
                 if(quoteAlarmConstants)setStr="\""+setStr+"\"";
@@ -957,13 +957,13 @@ public class MainClass {
                 string linesJson=LegacyJson(JToken.FromObject(new[]{line}));
                 if(upd)
                 {
-                    Require(idx>=0,"Güncellenecek alarm bulunamadı: "+aname);
+                    Require(idx>=0,UiText("Alarm to update not found: ")+aname);
                     alarmList[idx].LinesJson=linesJson;
                     if(a["comment"]!=null)alarmList[idx].Comment=(string)a["comment"]??"";
                 }
                 else
                 {
-                    Require(idx<0,"Yinelenen alarm: "+aname);
+                    Require(idx<0,UiText("Duplicate alarm: ")+aname);
                     alarmList.Add(new AlarmModel{Error=0,Symbol=aname,Enables="",Set="",Reset="",LinesJson=linesJson,Delay=1000,Comment=(string)a["comment"]??""});
                 }
             }
@@ -984,7 +984,7 @@ public class MainClass {
                 int idx=recList.FindIndex(x=>x.Symbol.Equals(rname,StringComparison.OrdinalIgnoreCase));
                 if(del)
                 {
-                    Require(idx>=0,"Silinecek reçete bulunamadı: "+rname);
+                    Require(idx>=0,UiText("Recipe to delete not found: ")+rname);
                     recList.RemoveAt(idx);
                     continue;
                 }
@@ -992,7 +992,7 @@ public class MainClass {
                 foreach(var item in rec.Rows("lines"))
                 {
                     string rtag=(string)item["tag"];
-                    Require(tags.ContainsKey(rtag),"Bilinmeyen reçete etiketi: "+rtag);
+                    Require(tags.ContainsKey(rtag),UiText("Unknown recipe tag: ")+rtag);
                     rlines.Add(new JObject{
                         {"Description",(string)item["description"]??rtag},
                         {"Tag",rtag},
@@ -1004,13 +1004,13 @@ public class MainClass {
                 }
                 if(upd)
                 {
-                    Require(idx>=0,"Güncellenecek reçete bulunamadı: "+rname);
+                    Require(idx>=0,UiText("Recipe to update not found: ")+rname);
                     recList[idx].LinesJson=Json(rlines);
                     if(rec["comment"]!=null)recList[idx].Comment=(string)rec["comment"]??"";
                 }
                 else
                 {
-                    Require(idx<0,"Yinelenen reçete: "+rname);
+                    Require(idx<0,UiText("Duplicate recipe: ")+rname);
                     recList.Add(new RecipeModel{Error=0,Symbol=rname,ActiveRecord="",LinesJson=Json(rlines),Comment=(string)rec["comment"]??""});
                 }
             }
@@ -1031,7 +1031,7 @@ public class MainClass {
                 int idx=trigList.FindIndex(x=>x.Symbol.Equals(tname,StringComparison.OrdinalIgnoreCase));
                 if(del)
                 {
-                    Require(idx>=0,"Silinecek trigger bulunamadı: "+tname);
+                    Require(idx>=0,UiText("Trigger to delete not found: ")+tname);
                     trigList.RemoveAt(idx);
                     continue;
                 }
@@ -1040,9 +1040,9 @@ public class MainClass {
                 {
                     string ttag=((string)line["tag"]??"").Trim();
                     string timeBased=((string)line["time_based"]??"").Trim();
-                    Require(ttag.Length>0||timeBased.Length>0,"Trigger satırı için tag veya time_based gerekli");
+                    Require(ttag.Length>0||timeBased.Length>0,UiText("Trigger line requires tag or time_based"));
                     string ttype="";
-                    if(ttag.Length>0)Require(tags.TryGetValue(ttag,out ttype),"Bilinmeyen trigger etiketi: "+ttag);
+                    if(ttag.Length>0)Require(tags.TryGetValue(ttag,out ttype),UiText("Unknown trigger tag: ")+ttag);
                     string setVal="";
                     if(line["set"]!=null&&line["set"].Type!=JTokenType.Null)
                     {
@@ -1057,7 +1057,7 @@ public class MainClass {
                     foreach(var fn in line.Rows("functions"))
                     {
                         string ftype=((string)fn["type"]??"").Trim();
-                        Require(ftype.Length>0,"Trigger fonksiyon tipi gerekli");
+                        Require(ftype.Length>0,UiText("Trigger function type required"));
                         var rawP=(fn["parameters"] as JArray)?.Select(x=>x==null||x.Type==JTokenType.Null?"":Convert.ToString(x,Inv)).ToList()??new List<string>();
                         while(rawP.Count<5)rawP.Add("");
                         funcs.Add(new JObject{{"Type",ftype},{"Parameters",new JArray(rawP.Take(5))},{"Comment",(string)fn["comment"]??""}});
@@ -1076,13 +1076,13 @@ public class MainClass {
                 }
                 if(upd)
                 {
-                    Require(idx>=0,"Güncellenecek trigger bulunamadı: "+tname);
+                    Require(idx>=0,UiText("Trigger to update not found: ")+tname);
                     trigList[idx].LinesJson=Json(tlines);
                     if(tr["comment"]!=null)trigList[idx].Comment=(string)tr["comment"]??"";
                 }
                 else
                 {
-                    Require(idx<0,"Yinelenen trigger: "+tname);
+                    Require(idx<0,UiText("Duplicate trigger: ")+tname);
                     trigList.Add(new TriggerModel{Error=0,Symbol=tname,Enables="",LinesJson=Json(tlines),Comment=(string)tr["comment"]??""});
                 }
             }
@@ -1103,7 +1103,7 @@ public class MainClass {
                 int idx=scrList.FindIndex(x=>x.Symbol.Equals(sname,StringComparison.OrdinalIgnoreCase));
                 if(del)
                 {
-                    Require(idx>=0,"Silinecek script bulunamadı: "+sname);
+                    Require(idx>=0,UiText("Script to delete not found: ")+sname);
                     scrList.RemoveAt(idx);
                     continue;
                 }
@@ -1115,18 +1115,18 @@ public class MainClass {
                     string compact=string.Concat(tokens.Select(t=>t.Text.StartsWith("\"")?"":t.Text));
                     Require(!(compact.Contains("TagRead(") && compact.Contains(".Tick+=") &&
                         (compact.Contains(".BackColor=") || compact.Contains(".ForeColor="))),
-                        "Renk taraması yerine color_binding kullanın");
+                        UiText("Use color_binding instead of scanning colors"));
                     Require(!(compact.Contains(".SetBounds(") && compact.Contains("foreach(") &&
                         (compact.Contains(".Controls") || compact.Contains(".Resize+="))),
-                        "Toplu boyutlandırma yerine ekran ve kontrol ölçülerini tasarımda belirtin");
+                        UiText("Specify control and screen dimensions in the design instead of bulk resizing"));
                 }
-                Require(code.Contains("class MainClass") && code.Contains("void Main("),"MainClass ve Main gerekli");
+                Require(code.Contains("class MainClass") && code.Contains("void Main("),UiText("MainClass and Main required"));
                 if(upd)
                 {
-                    Require(idx>=0,"Güncellenecek script bulunamadı: "+sname);
+                    Require(idx>=0,UiText("Script to update not found: ")+sname);
                     scrList[idx].Code=code;
                     if(runtime){
-                        Require(scrList[idx].Language=="C#","C# script gerekli");
+                        Require(scrList[idx].Language=="C#",UiText("C# script required"));
                         scrList[idx].Extra=Library(sname,code);
                         scrList[idx].Error=0;
                     }
@@ -1134,7 +1134,7 @@ public class MainClass {
                 }
                 else
                 {
-                    Require(idx<0,"Yinelenen script: "+sname);
+                    Require(idx<0,UiText("Duplicate script: ")+sname);
                     scrList.Add(new ScriptModel{Error=0,Symbol=sname,Flag=0,Language="C#",RunOrder=0,
                         RunType="Synchronous",S1="",S2="",S3="",S4="[]",Code=code,Extra=runtime?Library(sname,code):Array.Empty<byte>(),Comment=(string)script["comment"]??""});
                 }
@@ -1155,20 +1155,20 @@ public class MainClass {
                 int idx=userList.FindIndex(x=>x.Symbol.Equals(uname,StringComparison.OrdinalIgnoreCase));
                 if(del)
                 {
-                    Require(idx>=0,"Silinecek kullanıcı bulunamadı: "+uname);
+                    Require(idx>=0,UiText("User to delete not found: ")+uname);
                     userList.RemoveAt(idx);
                     continue;
                 }
                 if(upd)
                 {
-                    Require(idx>=0,"Güncellenecek kullanıcı bulunamadı: "+uname);
+                    Require(idx>=0,UiText("User to update not found: ")+uname);
                     if(u["password"]!=null && u["password"].Type!=JTokenType.Null)userList[idx].Password=(string)u["password"];
                     if(u["level"]!=null && u["level"].Type!=JTokenType.Null)userList[idx].Level=(ushort)(int)u["level"];
                     if(u["comment"]!=null && u["comment"].Type!=JTokenType.Null)userList[idx].Comment=(string)u["comment"];
                 }
                 else
                 {
-                    Require(idx<0,"Yinelenen kullanıcı: "+uname);
+                    Require(idx<0,UiText("Duplicate user: ")+uname);
                     userList.Add(new UserModel{
                         Symbol=uname,Password=(string)u["password"]??"",
                         Level=(ushort)((int?)u["level"]??1),Comment=(string)u["comment"]??""});
@@ -1176,11 +1176,12 @@ public class MainClass {
             }
             WriteUsers(userList);
         }
+        ApplyFlows(plan,runtime);
         SetConfig(plan);
         if(runtime && plan["sqlite_database"]!=null && Data["Databases.bin"][4]!=0)
         {
             var validation=WiseValidation.Run(this);
-            Require((string)validation["sections"]?["Databases"]?["status"]=="ok","SQLite doğrulaması başarısız");
+            Require((string)validation["sections"]?["Databases"]?["status"]=="ok",UiText("SQLite validation failed"));
             using var input=Open("Databases.bin");
             var payload=input.Take((int)input.BaseStream.Length);
             payload[4]=0;

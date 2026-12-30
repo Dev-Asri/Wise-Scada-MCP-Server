@@ -1,8 +1,10 @@
 ---
 name: wise-project-verification
-description: Wise SCADA üretimi veya aktarımından sonra kabul kontrolü için uygula.
+description: Check Wise SCADA designs after generation or transfer. Supports English and Turkish requests.
 ---
 
-# Değişiklik doğrulama
+# Verify changes
 
-Aktif çalışma için audit_project çalıştır. compare_projects ile disk ve taslak farkını doğrula. dependencies ve check_scripts kullan. Kaydetme istenmişse save_project sonrasında verification ve draft_status sonucunu kontrol et. Editör ve Runtime testlerini ayrı tut.
+Respond in the user's language (English or Turkish).
+
+Run audit_project on the current work and compare_projects to verify disk and draft differences. Use dependencies and check_scripts. If saving was requested, inspect verification and draft_status after save_project. Distinguish editor checks from Runtime testing.

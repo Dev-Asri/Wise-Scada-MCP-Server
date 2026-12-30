@@ -1,0 +1,52 @@
+<Window x:Class="WiseScada.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Wise SCADA MCP Server — asriakdeniz@gmail.com — Help and protocols"
+        Width="860" Height="740"
+        MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgWindow}"
+        FontFamily="Segoe UI">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP HEADER -->
+        <Border Grid.Row="0" Background="{DynamicResource BgHeader}" Padding="18,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Wise SCADA MCP Server — asriakdeniz@gmail.com"
+                               Foreground="{DynamicResource TextMain}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtHeaderSubtitle"
+                               Text=""
+                               Foreground="{DynamicResource TextMuted}" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN SCROLLABLE CONTENT -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="18,14">
+            <StackPanel x:Name="Cards"/>
+        </ScrollViewer>
+        <!-- FOOTER -->
+        <Border Grid.Row="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,1,0,0" Padding="18,10">
+            <DockPanel>
+                <TextBlock x:Name="TxtFooterInfo"
+                           Text="Developer: Asri Akdeniz · asriakdeniz@gmail.com · www.asriakdeniz.com"
+                           Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center"/>
+                <Button x:Name="BtnClose" Content="Close" Width="90" Height="28" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                        Background="#0F766E" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                        />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
+

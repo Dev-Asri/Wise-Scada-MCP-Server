@@ -21,7 +21,7 @@ internal static class Docs
             cur=Path.GetDirectoryName(cur.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar));
         }
         foreach(string root in roots)
-            foreach(string sub in new[]{"tr","en"})
+            foreach(string sub in Turkish ? new[]{"tr","en"} : new[]{"en","tr"})
             {
                 string dir=Path.Combine(root,".help",sub);
                 if(Directory.Exists(dir)&&Directory.EnumerateFiles(dir,"*.htm").Any())return dir;
@@ -46,14 +46,14 @@ internal static class Docs
     public static object Search(string home,string query,string topic,int limit)
     {
         string dir=DocsFolder(home);
-        if(dir==null)return new{available=false,topics=Array.Empty<object>(),message="Yardım dosyaları (.help/tr veya .help/en) bulunamadı"};
+        if(dir==null)return new{available=false,topics=Array.Empty<object>(),message=UiText("Help files not found (.help/tr or .help/en)")};
         var files=Directory.GetFiles(dir,"*.htm").OrderBy(f=>f,StringComparer.OrdinalIgnoreCase).ToList();
         string reqTopic=(topic??"").Trim();
         if(reqTopic.Length>0)
         {
             string match=files.FirstOrDefault(f=>Path.GetFileNameWithoutExtension(f).Equals(reqTopic,StringComparison.OrdinalIgnoreCase))
                 ??files.FirstOrDefault(f=>Path.GetFileNameWithoutExtension(f).IndexOf(reqTopic,StringComparison.OrdinalIgnoreCase)>=0);
-            Require(match!=null,"Dokümantasyon konusu bulunamadı: "+reqTopic);
+            Require(match!=null,UiText("Documentation topic not found: ")+reqTopic);
             string text=ExtractText(match);
             bool truncated=text.Length>12000;
             return new{available=true,topic=Path.GetFileNameWithoutExtension(match),

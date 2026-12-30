@@ -23,7 +23,7 @@ internal sealed partial class Project
                 prop=(string)x["property"],type=(string)x["type"],tag=(string)x["tag"],suggestion=(string)x["suggestion"]??"";
             if(state=="unused")
             {
-                Issue("info","Tag","Statik kullanım bulunamadı.","Silmeden önce dinamik scriptleri ve sistem kullanımını kontrol edin.",name:name,current:tag,type:type,property:prop,tagStatus:state);
+                Issue("info","Tag",UiText("No static usage found."),UiText("Check dynamic scripts and system usage before deleting."),name:name,current:tag,type:type,property:prop,tagStatus:state);
                 continue;
             }
             var matching=pages.Where(p=>p.Value.Name==screen).ToArray();
@@ -38,14 +38,14 @@ internal sealed partial class Project
                 if(candidates.Count==1)suggestion=candidates[0];
             }
             string reason=state switch{
-                "undefined"=>"Tag projede tanımlı değil.","empty"=>"Tag bağlantısı eksik.",
-                "unknown"=>"Bağlantı biçimi okunamadı.",_=>"Bağlantı gereksinimini kontrol edin."};
-            if(x["reason"]!=null)reason+=" "+((string)x["reason"]).Replace("peers","Benzer nesneler").Replace("unit","Birim")
-                .Replace("numeric","Sayısal değer").Replace("script","Script");
-            string advice=bind?(suggestion!=""?"Öneriyi kontrol edin veya başka bir tag seçin.":"Mevcut bir tag seçin. Scriptle yönetiliyorsa bağlantıyı boş bırakabilirsiniz."):
-                "İlgili özellik veya scriptteki tag adını kontrol edin. Gerekirse doğru veri tipi ve adresle tag tanımlayın.";
+                "undefined"=>UiText("Tag not defined in project."),"empty"=>UiText("Missing tag binding."),
+                "unknown"=>UiText("Cannot read binding format."),_=>UiText("Check binding requirements.")};
+            if(x["reason"]!=null)reason+=" "+((string)x["reason"]).Replace("peers",UiText("Similar controls")).Replace("unit",UiText("Unit"))
+                .Replace("numeric",UiText("Numeric value")).Replace("script","Script");
+            string advice=bind?(suggestion!=""?UiText("Review the suggestion or choose another tag."):UiText("Choose an existing tag. Leave blank for script-managed controls.")):
+                UiText("Check the tag name in the property or script. Define the correct type and address if needed.");
             if(bind && type is "TextBox" or "CheckBox" or "NumericUpDown" or "Button")
-                advice+=" Yazma yapabilen nesne. PLC adresini ve komut yönünü doğrulayın.";
+                advice+=UiText(" Writable control. Verify PLC address and command direction.");
             Issue(state is "undefined" or "empty"?"error":"warning","Tag",reason,advice,screen,name,tag,suggestion,bind?"bind":"",id,type,prop,state);
         }
         foreach(var entry in pages)
@@ -61,15 +61,15 @@ internal sealed partial class Project
                 if(mx<0||my<0||(int)dim[0]<=0||(int)dim[1]<=0)continue;
                 int x=Math.Max(0,Math.Min(mx,(int)loc[0])),y=Math.Max(0,Math.Min(my,(int)loc[1]));
                 if(x==(int)loc[0]&&y==(int)loc[1])continue;
-                covered.Add("Ekran sınırı control/"+page.Name+"/"+c.Name);
-                Issue("warning","Konum","Nesne ekran sınırını aşıyor.","En yakın geçerli konuma taşıyın. Önizlemede çakışmaları kontrol edin.",
+                covered.Add(UiText("Screen bounds control/")+page.Name+"/"+c.Name);
+                Issue("warning",UiText("Position"),UiText("Control exceeds screen bounds."),UiText("Move to the nearest valid position and check overlaps in preview."),
                     page.Name,c.Name,loc[0]+", "+loc[1],x+", "+y,"move",entry.Key,c.Fields[2],"Location");
             }
         }
         foreach(string group in new[]{"errors","warnings"})
             foreach(string message in audit[group].Values<string>().Distinct().Where(m=>!covered.Contains(m)))
-                Issue(group=="errors"?"error":"warning","Proje",message,message.StartsWith("Ekran sınırı")?
-                    "Nesne boyutunu ve konumunu tasarım ekranında düzeltin.":"İlgili nesne adını, kayıtları ve başvuru hedefini kontrol edin.");
+                Issue(group=="errors"?"error":"warning",UiText("Project"),message,message.StartsWith(UiText("Screen bounds"))?
+                    UiText("Correct size and position in the designer."):UiText("Check object name, records and reference target."));
         bool? scriptsOk=null;
         if(compile)
         {
@@ -82,14 +82,14 @@ internal sealed partial class Project
                     int before=rows.Count;
                     if(check["scripts"] is JObject scripts)
                         foreach(var s in scripts.Properties().Where(s=>(bool?)s.Value["ok"]==false))
-                            Issue("error","Script",(string)s.Value["diagnostics"]??"Derleme hatası","Belirtilen satırı ve kullanılan türleri kontrol edin.",name:s.Name);
+                            Issue("error","Script",(string)s.Value["diagnostics"]??UiText("Compilation error"),UiText("Check the indicated line and data types."),name:s.Name);
                     if(check["wise_compile"]?["sections"] is JObject sections)
                         foreach(var section in sections.Properties().Where(s=>(string)s.Value["status"]=="error"))
-                            Issue("error","Wise",string.Join("\n",section.Value["errors"].Values<string>()),"Bölüm yapılandırmasını ve sürümü kontrol edin.",name:section.Name);
-                    if(before==rows.Count)Issue("error","Wise",(string)check["wise_compile"]?["error"]??"Derleme doğrulanamadı.","Script ve Wise kurulumunu kontrol edin.");
+                            Issue("error","Wise",string.Join("\n",section.Value["errors"].Values<string>()),UiText("Check section configuration and version."),name:section.Name);
+                    if(before==rows.Count)Issue("error","Wise",(string)check["wise_compile"]?["error"]??UiText("Cannot verify compilation."),UiText("Check the script and Wise installation."));
                 }
             }
-            catch(Exception ex){scriptsOk=false;Issue("error","Derleme",ex.Message,"Derleme ortamını ve proje sürümünü inceleyin.");}
+            catch(Exception ex){scriptsOk=false;Issue("error",UiText("Compilation"),ex.Message,UiText("Review build environment and project version."));}
         }
         return JObject.FromObject(new{project=Name,version=Version,draft,fingerprint=audit["fingerprint"],scriptsOk,
             controls=bindings["control_count"],screens=pages.Count,screenNames=bindings["screens"],tags=tags.Select(t=>new{name=(string)t["name"],type=(string)t["type"],address=(string)t["address"]}),findings=rows});
@@ -100,27 +100,27 @@ internal sealed partial class Project
 
     public void ApplyRepairs(JObject request)
     {
-        Require((string)request["fingerprint"]==Revision(Data),"Rapor güncel değil. Yeniden denetleyin.");
+        Require((string)request["fingerprint"]==Revision(Data),UiText("Report outdated. Run the audit again."));
         var fixes=request.Rows("fixes").ToList();
-        Require(fixes.Count>0&&fixes.Select(x=>(string)x["id"]).Distinct().Count()==fixes.Count,"Boş veya yinelenen seçim.");
+        Require(fixes.Count>0&&fixes.Select(x=>(string)x["id"]).Distinct().Count()==fixes.Count,UiText("Empty or duplicate selection."));
         var source=RepairReport(false,false).Rows("findings").Where(x=>(string)x["action"]!="").ToDictionary(x=>(string)x["id"]);
         var tags=Tags().ToDictionary(t=>(string)t["name"],t=>(string)t["type"]);
         var changed=new Dictionary<int,Element>();
         foreach(var fix in fixes)
         {
-            Require(source.TryGetValue((string)fix["id"],out var row)&&(string)row["action"]!="","Bu bulgu otomatik düzeltilemez.");
+            Require(source.TryGetValue((string)fix["id"],out var row)&&(string)row["action"]!="",UiText("This issue requires manual repair."));
             int id=(int)row["pageId"];
             if(!changed.TryGetValue(id,out var page))changed[id]=page=Screen(id);
             var control=page.Controls.Single(c=>c.Name==(string)row["name"]);
             if((string)row["action"]=="bind")
             {
                 string tag=(string)fix["tag"]??(string)row["proposed"];
-                Require(tags.TryGetValue(tag,out var type)&&Fits(control.Fields[2],type),"Geçerli ve uyumlu bir tag seçin.");
+                Require(tags.TryGetValue(tag,out var type)&&Fits(control.Fields[2],type),UiText("Select a valid compatible tag."));
                 control.Props["WiseProperties_Tag"]=Text(tag);
             }
             else
             {
-                Require(fix["tag"]==null,"Konum onarımında tag kullanılamaz.");
+                Require(fix["tag"]==null,UiText("Position repairs cannot include a tag."));
                 var xy=((string)row["proposed"]).Split(',');
                 control.Props["Location"]=Geometry(control,"Location",int.Parse(xy[0]),int.Parse(xy[1]));
             }

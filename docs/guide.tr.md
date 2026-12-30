@@ -37,7 +37,7 @@ list_screens içinde DemoTank ekranını bulun. Sayısal kimliği get_screen ara
 audit_project ve audit_tag_bindings çalıştırın. check_scripts için seçili project_id değerini kullanın. Test örneğinde bu değer "source" olur. Taslağı editörde açmadan önce tanıları inceleyin.
 Kaydetmeden bitirmek için taslağın bu çalışmaya ait olduğunu doğrulayıp güncel draft_id değerini discard_draft aracına verin. Saklamak için önce yedek alın, farkları tekrar inceleyin ve save_project öncesinde açık onay alın.
 
-[Genişletilmiş plan](../example.json) ekran 1 ve Button_0 üzerinde de değişiklik yapar. Önce kimlikleri inceleyin. Plan ayrıca trend, iki pompa düğmesi, 85 üzerinde yüksek seviye alarmı ve Level okuyan bir betik ekler. Alarm davranışını ve düğme işlemlerini yalıtılmış Runtime ortamında ayrıca sınayın.
+[Genişletilmiş plan](../Examples/example.json) ekran 1 ve Button_0 üzerinde de değişiklik yapar. Önce kimlikleri inceleyin. Plan ayrıca trend, iki pompa düğmesi, 85 üzerinde yüksek seviye alarmı ve Level okuyan bir betik ekler. Alarm davranışını ve düğme işlemlerini yalıtılmış Runtime ortamında ayrıca sınayın.
 
  3. Örnek istekler
 > Pump1 etiketinin nesne, alarm ve betiklerdeki kullanımlarını bul. Bulguları ekrana göre grupla, çözülemeyen bağlantıları ayrı göster. Dosyaya yazma.

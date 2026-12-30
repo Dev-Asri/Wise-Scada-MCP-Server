@@ -1,6 +1,6 @@
 # MCP araç dizini
 
-[README](../README.tr.md) · [Kullanım kılavuzu](guide.tr.md) · [JSON Schema](../Tools.json)
+[README](../README.tr.md) · [Kullanım kılavuzu](guide.tr.md) · [JSON Schema](../Resources/Tools.json)
 
 Çizgi, şemada zorunlu parametre bulunmadığını gösterir. İşleme göre ek değer gerekebilir. Yazmadan önce güncel taslağı ve projeyi doğrulayın.
 

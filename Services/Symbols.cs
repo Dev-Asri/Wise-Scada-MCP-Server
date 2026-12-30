@@ -16,7 +16,7 @@ public sealed class SymbolHost : MarshalByRefObject
             null,new[]{typeof(MemoryStream),typeof(System.Drawing.Size)},null);
         using var source=new MemoryStream(svg);
         using var image=(System.Drawing.Image)render.Invoke(dialog,new object[]{source,new System.Drawing.Size(width,height)});
-        if(image==null)throw new InvalidDataException("Wise Symbol çizilemedi");
+        if(image==null)throw new InvalidDataException(UiText("Cannot render Wise symbol"));
         using var output=new MemoryStream();
         image.Save(output,System.Drawing.Imaging.ImageFormat.Png);
         return output.ToArray();
@@ -41,7 +41,7 @@ public sealed class SymbolHost : MarshalByRefObject
             BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).Invoke(null,null);
         var key=files.Keys.SingleOrDefault(k=>string.Equals(k.Replace('\\','/'),id+".svg",StringComparison.OrdinalIgnoreCase));
         key??=files.Keys.SingleOrDefault(k=>Path.GetFileNameWithoutExtension(k).Equals(Path.GetFileName(id),StringComparison.OrdinalIgnoreCase));
-        if(key==null)throw new InvalidDataException("Wise SVG bulunamadı "+id);
+        if(key==null)throw new InvalidDataException(UiText("Wise SVG not found ")+id);
         return files[key];
     }
 }
@@ -63,7 +63,7 @@ internal static class Symbols
     internal static bool Verify(MemoryStream[] states)=>Host.Value.Verify(states);
     internal static byte[] Read(string id)
     {
-        Require(Index.Value.Contains(id),"Geçerli symbol_id için search_symbols kullanın");
+        Require(Index.Value.Contains(id),UiText("Use search_symbols to find a valid symbol_id"));
         return Host.Value.Read(id);
     }
     static string Normalize(string s)=>new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
@@ -75,7 +75,7 @@ internal static class Symbols
         if(tool=="preview_symbol")
         {
             var id=(string)args["symbol_id"];
-            Require(ids.Contains(id),"Geçersiz symbol_id");
+            Require(ids.Contains(id),UiText("Invalid symbol_id"));
             using var zip=ZipFile.OpenRead(Archive);
             using var stream=zip.GetEntry(id+".png").Open();
             using var buffer=new MemoryStream();
@@ -106,7 +106,7 @@ internal sealed partial class Project
 
     static MemoryStream[] ApplySymbol(Element c,JObject item,Dictionary<string,string> tags)
     {
-        Require(item["tag"]==null,"Symbol için symbol_tag kullanın");
+        Require(item["tag"]==null,UiText("Use symbol_tag for symbols"));
         if(c.Props.ContainsKey("SymbolLib")&&!item.Properties().Any(p=>p.Name.StartsWith("symbol_")) &&
             (SymbolInfo(c)==null || (c.Props.ContainsKey("Image") && item["width"]==null && item["height"]==null)))return null;
         var info=SymbolInfo(c)??new JObject();
@@ -114,17 +114,17 @@ internal sealed partial class Project
             if(item[field]!=null)info[field]=item[field];
         string tag=(string)info["symbol_tag"],on=(string)info["symbol_on_color"]??"#16A34A";
         bool bound=!string.IsNullOrEmpty(tag);
-        Require(!bound||(tags.TryGetValue(tag,out var type)&&type=="BOOL"),"Symbol için mevcut BOOL etiketi gerekli");
+        Require(!bound||(tags.TryGetValue(tag,out var type)&&type=="BOOL"),UiText("Symbol requires an existing BOOL tag"));
         using var xml=XmlReader.Create(new MemoryStream(Symbols.Read((string)info["symbol_id"])),
             new XmlReaderSettings{XmlResolver=null,DtdProcessing=DtdProcessing.Ignore});
         var svg=XDocument.Load(xml);
-        Require(svg.Root.Name.LocalName=="svg","SVG bekleniyor");
+        Require(svg.Root.Name.LocalName=="svg",UiText("Expected SVG"));
         byte[] Render(string color)
         {
             var copy=new XElement(svg.Root);
             if(!string.IsNullOrEmpty(color))
             {
-                Require(System.Text.RegularExpressions.Regex.IsMatch(color,@"^#[a-fA-F0-9]{6}\z"),"Renk #RRGGBB olmalı");
+                Require(System.Text.RegularExpressions.Regex.IsMatch(color,@"^#[a-fA-F0-9]{6}\z"),UiText("Color must be #RRGGBB"));
                 foreach(var shape in copy.Descendants().Where(e=>e.Name.LocalName is "path" or "rect" or "circle" or "ellipse" or "polygon" or "polyline"))
                 {
                     var style=(string)shape.Attribute("style")??"";
@@ -168,6 +168,6 @@ internal sealed partial class Project
     {
         var sample=new JObject{{"symbol_id","Blowers/Blowers01_BeltDrivenBlowerWithGuard"},{"symbol_tag","Test"}};
         var states=ApplySymbol(new Element("1","Fan_0","Symbol",""),sample,new Dictionary<string,string>{{"Test","BOOL"}});
-        Require(Symbols.Verify(states),"Sembol durumları aynı görünüyor");
+        Require(Symbols.Verify(states),UiText("Symbol states appear identical"));
     }
 }

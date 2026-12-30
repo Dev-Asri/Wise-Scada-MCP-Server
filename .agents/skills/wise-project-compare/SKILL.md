@@ -1,8 +1,10 @@
 ---
 name: wise-project-compare
-description: Wise SCADA kaynak ve kopya farklarını karşılaştırmak için uygula.
+description: Compare Wise SCADA source and working copy. Supports English and Turkish requests.
 ---
 
-# Proje karşılaştırma
+# Compare projects
 
-compare_projects parametresiz çalışır. Disk ile taslağı karşılaştırır. Eklenen, değişen ve silinen dosyalar ile nesneleri ayrı göster. İkinci proje kimliği kullanma.
+Respond in the user's language (English or Turkish).
+
+Call compare_projects without parameters to compare disk and draft. Separate added, changed and removed files and objects. Do not supply a second project ID.

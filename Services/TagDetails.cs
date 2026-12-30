@@ -65,7 +65,7 @@ internal sealed class TagDetails
             var right=a.Right;
             while(right is AssignmentExpressionSyntax nested)right=nested.Right;
             string val=right.ToString();
-            if(!Regex.IsMatch(val,@"^(?:true|false|[+-]?\d+(?:\.\d+)?[mMdDfF]?)$"))val="Dinamik";
+            if(!Regex.IsMatch(val,@"^(?:true|false|[+-]?\d+(?:\.\d+)?[mMdDfF]?)$"))val=UiText("Dynamic");
             string key=name+"/"+property;
             if(!settings.TryGetValue(key,out var list))settings[key]=list=new List<string>();
             if(!list.Contains(val))list.Add(val);
@@ -81,13 +81,13 @@ internal sealed class TagDetails
         {
             var key=Regex.Replace(p.Name,@"^WiseProperties_|[\s_]","",RegexOptions.IgnoreCase);
             if(!key.Equals(field,StringComparison.OrdinalIgnoreCase)&&!key.Equals(shortName,StringComparison.OrdinalIgnoreCase))continue;
-            if(rules[p.Name]!=null)result.Add("Koşul · "+rules[p.Name]);
-            else if(p.Value.Type==JTokenType.Boolean)result.Add((bool)p.Value?"Evet":"Hayır");
-            else if(p.Value.Type==JTokenType.Object)result.Add("Okunamadı");
+            if(rules[p.Name]!=null)result.Add(UiText("Condition · ")+rules[p.Name]);
+            else if(p.Value.Type==JTokenType.Boolean)result.Add((bool)p.Value?UiText("Yes"):UiText("No"));
+            else if(p.Value.Type==JTokenType.Object)result.Add(UiText("Unreadable"));
             else if(!string.IsNullOrWhiteSpace(p.Value.ToString()))result.Add(p.Value.ToString());
         }
         if(settings.TryGetValue(item["name"]+"/"+field,out var scriptValues))
             result.Add(string.Join(" / ",scriptValues)+" (script)");
-        return result.Count>0?string.Join(" · ",result):"Kayıt yok";
+        return result.Count>0?string.Join(" · ",result):UiText("No record");
     }
 }

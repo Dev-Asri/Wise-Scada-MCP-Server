@@ -25,13 +25,13 @@ internal sealed class Mcp(Workspace ws)
             {
                 if(File.Exists(key+".answer"))
                 {
-                    Require(File.ReadAllText(key+".answer").Trim()=="yes","İşlem reddedildi");
+                    Require(File.ReadAllText(key+".answer").Trim()=="yes",UiText("Operation rejected"));
                     return;
                 }
-                Require(Mode()!="offline","Onay penceresi kapandı");
+                Require(Mode()!="offline",UiText("Approval window closed"));
                 Thread.Sleep(200);
             }
-            throw new TimeoutException("Onay süresi doldu");
+            throw new TimeoutException(UiText("Approval timed out"));
         }
         finally {File.Delete(key+".request");File.Delete(key+".answer");}
     }
@@ -58,8 +58,18 @@ internal sealed class Mcp(Workspace ws)
             return new{isError=true,content=new[]{new{type="text",text=e.Message}}};
         }
     }
+    string SkillContent(string name)
+    {
+        if(!Turkish)return ws.Skills[name];
+        using var stream=typeof(Mcp).Assembly.GetManifestResourceStream(name+".tr.md");
+        if(stream==null)return ws.Skills[name];
+        using var reader=new StreamReader(stream,Utf);
+        return reader.ReadToEnd();
+    }
+
     object Dispatch(string method,JObject p)
     {
+        Turkish=SavedTurkish(ws.State);
         switch(method)
         {
             case "initialize":
@@ -67,14 +77,14 @@ internal sealed class Mcp(Workspace ws)
                 return new{protocolVersion=version is "2024-11-05" or "2025-03-26" or "2025-06-18" or "2025-11-25"?version:"2025-06-18",
                     serverInfo=new{name="Wise Scada MCP Server (non official)",version="1.0.0"},capabilities=new{tools=new{},resources=new{}}};
             case "ping":return new{};
-            case "tools/list":return new{tools=Schema.Tools};
+            case "tools/list":return new{tools=Schema.LocalizedTools()};
             case "tools/call":return Invoke(p);
             case "resources/list":return new{resources=ws.Skills.Keys.Select(name=>new{name,uri="wise://skills/"+name,mimeType="text/markdown"})};
             case "resources/templates/list":return new{resourceTemplates=new[]{new{name="skill",uriTemplate="wise://skills/{name}"}}};
             case "resources/read":
                 string uri=(string)p["uri"];
                 string skill=ws.Skills.Keys.Single(n=>"wise://skills/"+n==uri);
-                return new{contents=new[]{new{uri,text=ws.Skills[skill],mimeType="text/markdown"}}};
+                return new{contents=new[]{new{uri,text=SkillContent(skill),mimeType="text/markdown"}}};
             default:throw new NotSupportedException(method);
         }
     }

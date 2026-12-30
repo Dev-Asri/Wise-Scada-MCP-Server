@@ -22,19 +22,19 @@ internal sealed partial class Project
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Add(string key,JToken obj)
         {
-            if(!seen.Add(key))errors.Add("Yinelenen nesne "+key);
+            if(!seen.Add(key))errors.Add(UiText("Duplicate object ")+key);
             objects[key]=obj;
         }
         void Link(string source,string target,string role)=>edges.Add(JObject.FromObject(new{source,target,role}));
         foreach(string file in Data.Keys.Where(k=>k.EndsWith(".bin"))) Open(file).Dispose();
-        foreach(string prefix in new[]{"Alarm","Network","Recipe","Screen","Script","Trigger"})
+        foreach(string prefix in new[]{"Alarm","Flow","Network","Recipe","Screen","Script","Trigger"})
         {
             string idx=prefix+(prefix=="Network"?"":"s")+".bin";
-            if((prefix=="Recipe"||prefix=="Trigger") && !Data.ContainsKey(idx) && Ids(prefix).Length==0)continue;
+            if((prefix=="Flow"||prefix=="Recipe"||prefix=="Trigger") && !Data.ContainsKey(idx) && Ids(prefix).Length==0)continue;
             using var index=Open(idx);
             int n=index.Count()-(prefix=="Screen"?5:0);
             if(n<0||!Ids(prefix).SequenceEqual(Enumerable.Range(prefix=="Screen"?1:0,Math.Max(0,n))))
-                errors.Add(prefix+" dizin ve kayıtlar uyuşmuyor");
+                errors.Add(prefix+UiText(" index and records do not match"));
         }
         foreach(var t in Tags())Add("tag/"+t["name"],t);
         foreach(int id in Ids("Screen"))
@@ -45,13 +45,13 @@ internal sealed partial class Project
             {
                 string obj="control/"+page["name"]+"/"+c["name"];
                 if(((string)c["name"]).LastIndexOf('_')<=0)
-                    errors.Add(obj+" — Wise SCADA bileşen adı alt çizgi içermeli (ör. Baslik_0)");
+                    errors.Add(obj+UiText(" — Wise SCADA control names must contain an underscore (e.g. Title_0)"));
                 Add(obj,c);Link(obj,key,"parent");
                 if((string)c["type"]=="WebView2")
                 {
                     var declarations=WebTags(c["properties"],out bool invalid);
                     foreach(string tag in declarations)Link(obj,"tag/"+tag,"WISE_TAGS");
-                    if(invalid)warnings.Add(obj+" — WISE_TAGS listesi okunamadı");
+                    if(invalid)warnings.Add(obj+UiText(" — Cannot read WISE_TAGS list"));
                 }
                 if(c["properties"]["symbol"] is JObject info && !string.IsNullOrEmpty((string)info["symbol_tag"]))
                     Link(obj,"tag/"+(string)info["symbol_tag"],"SymbolLib");
@@ -61,7 +61,7 @@ internal sealed partial class Project
                 if(page["properties"]["Size"] is JArray size && c["properties"]["Location"] is JArray pos &&
                     c["properties"]["Size"] is JArray dim && Enumerable.Range(0,2).Any(i=>
                     (int)pos[i]<0 || (int)dim[i]<=0 || (long)pos[i]+(long)dim[i]>(int)size[i]))
-                    warnings.Add("Ekran sınırı "+obj);
+                    warnings.Add(UiText("Screen bounds ")+obj);
             }
             page.Remove("controls");Add(key,page);
             if((string)page["script"]!="")Link(key,"script/"+page["script"],"screen");
@@ -70,7 +70,7 @@ internal sealed partial class Project
         {
             string key="script/"+name;
             Add(key,JObject.FromObject(new{language=lang,sha256=Hash(Utf.GetBytes(code))}));
-            if(lang=="C#"&&!Regex.IsMatch(code,@"\bclass\s+MainClass\b"))errors.Add(key+" MainClass bulunamadı");
+            if(lang=="C#"&&!Regex.IsMatch(code,@"\bclass\s+MainClass\b"))errors.Add(key+UiText(" MainClass not found"));
             foreach(var edge in edges.Where(e=>(string)e["target"]==key && (string)e["role"]=="screen"))
             {
                 var page=((string)edge["source"]).Substring("screen/".Length);
@@ -83,7 +83,7 @@ internal sealed partial class Project
             string activeCode=Regex.Replace(code,@"/\*[\s\S]*?\*/|//[^\r\n]*","");
             var calls=Regex.Matches(activeCode,@"\b(TagRead|TagSet)\s*\(\s*""([^""]+)""");
             foreach(Match m in calls)Link(key,"tag/"+m.Groups[2].Value,m.Groups[1].Value);
-            if(calls.Count<Regex.Matches(activeCode,@"\bTag(?:Read|Set)\s*\(").Count)warnings.Add(key+" dinamik etiket başvurusu");
+            if(calls.Count<Regex.Matches(activeCode,@"\bTag(?:Read|Set)\s*\(").Count)warnings.Add(key+UiText(" dynamic tag reference"));
         }
         foreach(int id in Ids("Alarm"))
         {
@@ -118,6 +118,18 @@ internal sealed partial class Project
                 }
             }
         }
+        foreach(int id in Ids("Flow"))
+        {
+            var fl=ReadFlow(id);
+            string key="flow/"+fl.Symbol;
+            var code=ParseFlowCode(fl.CodeJson);
+            Add(key,JObject.FromObject(new{
+                id,name=fl.Symbol,start_at_runtime=fl.StartAtRuntime,interval=fl.Interval,
+                compiled=fl.Compiled,error=fl.Error,blocks=(code["Blocks"] as JArray)?.Count??0,comment=fl.Comment}));
+            if(!fl.Compiled)warnings.Add(key+UiText(" — Flow is not compiled"));
+            if(!IsAtLeast(1,0,3,3))warnings.Add(key+UiText(" — Flows require Wise SCADA 1.0.3.3 or newer"));
+            foreach(var (target,role) in ExtractFlowRefs(fl))Link(key,target,role);
+        }
         foreach(var u in Users())Add("user/"+(string)u["name"],u);
         foreach(var edge in edges)if(objects[(string)edge["target"]]==null)errors.Add(edge["source"]+" -> "+edge["target"]);
         return new JObject{{"header",Header},{"objects",objects},{"edges",edges},{"errors",errors},{"warnings",warnings}};
@@ -129,7 +141,7 @@ internal sealed partial class Project
         if(strict) Require(ok,Json(data["errors"]));
         return JObject.FromObject(new {ok,header=Header,errors=data["errors"],warnings=data["warnings"],
             fingerprint=Revision(Data),objects=((JObject)data["objects"]).Properties().Select(p=>p.Name).OrderBy(n=>n),
-            plan_diff=(object)null,scope="Statik kontrol. Editör ve Runtime çalıştırılmadı."});
+            plan_diff=(object)null,scope=UiText("Static checks only. Editor and Runtime were not launched.")});
     }
     public JObject ValidateUpdate()
     {
@@ -137,7 +149,7 @@ internal sealed partial class Project
         if(Ids("Script").Length>0)
         {
             var result=JObject.FromObject(Compile());
-            Require((bool)result["ok"],"C# derleme hatası: "+Json(result["scripts"]));
+            Require((bool)result["ok"],UiText("C# compilation error: ")+Json(result["scripts"]));
             report["compilation"]=result;
         }
         var wise=WiseValidation.Run(this);

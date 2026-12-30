@@ -32,12 +32,12 @@ internal static class Program
     static (string api,string version) ApiPath(int pid)
     {
         using var process=Process.GetProcessById(pid);
-        if(process.ProcessName!="Siemens.Automation.Portal")throw new Exception("TIA Portal PID bekleniyor");
+        if(process.ProcessName!="Siemens.Automation.Portal")throw new Exception("Expected TIA Portal PID");
         var dir=Directory.GetParent(process.MainModule.FileName).Parent;
         var automation=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Siemens","Automation");
         var version=Regex.Match(dir.Name,@"^Portal V(\d+)(?:[_.](\d+))?$");
         if(!version.Success || !dir.Parent.FullName.Equals(automation,StringComparison.OrdinalIgnoreCase))
-            throw new Exception("Siemens PublicAPI dizini doğrulanamadı");
+            throw new Exception("Cannot verify Siemens PublicAPI directory");
         string major="V"+version.Groups[1].Value;
         foreach(string v in new[]{dir.Name.Substring(7).Replace('_','.'),major})
         {
@@ -45,7 +45,7 @@ internal static class Program
             if(File.Exists(Path.Combine(path,"Siemens.Engineering.dll")))return (path,dir.Name);
             if(File.Exists(Path.Combine(path,"net48","Siemens.Engineering.Base.dll")))return (Path.Combine(path,"net48"),dir.Name);
         }
-        throw new Exception("Openness PublicAPI bulunamadı: "+dir.Name);
+        throw new Exception("Openness PublicAPI not found: "+dir.Name);
     }
     static JObject Hardware(object cpu)
     {
@@ -94,9 +94,9 @@ internal static class Program
         var processes=all.Cast<object>().ToList();
         if(list)return new {version=portalVersion,sessions=processes.Select(p=>new{pid=Get(p,"Id"),path=Str(p,"ProjectPath"),version=portalVersion}).ToList()};
         var item=processes.SingleOrDefault(p=>Convert.ToInt32(Get(p,"Id"))==pid)
-            ??throw new Exception("Openness oturumu yok");
+            ??throw new Exception("No Openness session");
         using var portal=(IDisposable)item.GetType().GetMethod("Attach",Type.EmptyTypes).Invoke(item,null);
-        var project=Children(portal,"Projects").SingleOrDefault()??throw new Exception("Bu oturumda açık proje yok");
+        var project=Children(portal,"Projects").SingleOrDefault()??throw new Exception("No project open in this session");
         var softwareType=Find("Siemens.Engineering.HW.Features.SoftwareContainer");
         var plcs=new List<(string name,string device,object software,JObject hardware)>();
         var groups=new[]{project}.Concat(Walk(project,"DeviceGroups")).Concat(new[]{Get(project,"UngroupedDevicesGroup")});
@@ -115,7 +115,7 @@ internal static class Program
         var active=string.IsNullOrEmpty(plc)
             ? plcs.Single()
             : plcs.SingleOrDefault(x=>x.name.Equals(plc,StringComparison.OrdinalIgnoreCase));
-        if(active.software==null)throw new Exception("PLC bulunamadı: "+plc);
+        if(active.software==null)throw new Exception("PLC not found: "+plc);
         var tags=new JArray();var dbs=new JArray();var errors=new JArray();
         var tables=Get(active.software,"TagTableGroup");
         foreach(var g in new[]{tables}.Concat(Walk(tables,"Groups")))
@@ -149,7 +149,7 @@ internal static class Program
             export.Invoke(block,new object[]{new FileInfo(file),Enum.ToObject(optType,flags)});
             var doc=XDocument.Load(file);
             var iface=doc.Descendants().FirstOrDefault(x=>x.Name.LocalName=="Interface");
-            if(iface==null)throw new Exception("DB arayüzü bulunamadı");
+            if(iface==null)throw new Exception("DB interface not found");
             foreach(var m in iface.Descendants().Where(x=>x.Name.LocalName=="Member"))
             {
                 var chain=m.AncestorsAndSelf().Where(x=>x.Name.LocalName=="Member").Reverse().ToList();
@@ -183,7 +183,7 @@ internal static class Program
         Console.OutputEncoding=new UTF8Encoding(false);
         try
         {
-            if(args.Length==0||!int.TryParse(args[0],out int pid)||pid<=0)throw new Exception("Geçerli TIA Portal PID bekleniyor");
+            if(args.Length==0||!int.TryParse(args[0],out int pid)||pid<=0)throw new Exception("Expected a valid TIA Portal PID");
             bool list=args.Contains("--list");
             string plc=args.Length>1&&args[1]!="--list"?args[1]:"";
             var result=Read(pid,plc,list);

@@ -1,0 +1,104 @@
+<Window x:Class="WiseScada.InstructionWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Width="1080" Height="720" MinWidth="800" MinHeight="610"
+ WindowStartupLocation="CenterScreen" Background="{DynamicResource BgWindow}"
+ Foreground="{DynamicResource TextMain}" FontSize="14">
+ <Grid Margin="18">
+  <Grid.Resources>
+   <Style TargetType="TextBox">
+    <Setter Property="Background" Value="{DynamicResource BgBox}"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderHeader}"/>
+    <Setter Property="Padding" Value="10,7"/>
+   </Style>
+   <Style TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+   </Style>
+  </Grid.Resources>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="32*"/><ColumnDefinition Width="68*"/></Grid.ColumnDefinitions>
+  <Border Background="{DynamicResource BgCard}" CornerRadius="9" Padding="16">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+     <TextBlock x:Name="InstructionHeading" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/>
+     <ComboBox x:Name="InstructionCategory" Margin="0,16,0,10" Height="34" SelectionChanged="GroupChanged"/>
+     <ComboBox x:Name="Subcategory" Height="34" Margin="0,0,0,10" SelectionChanged="FilterInstructions"/>
+     <TextBlock x:Name="SearchLabel" FontSize="13"/>
+     <TextBox x:Name="InstructionSearch" Margin="0,5,0,12" TextChanged="FilterInstructions"/>
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" x:Name="MatchCount" Margin="0,8,0,0" Foreground="{DynamicResource TextMuted}"/>
+    <ListBox x:Name="InstructionChoice" Background="Transparent" Foreground="{DynamicResource TextMain}" BorderThickness="0"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="InstructionChanged">
+     <ListBox.ItemContainerStyle>
+      <Style TargetType="ListBoxItem">
+       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+       <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Row" Background="Transparent" CornerRadius="5" Padding="10" Margin="0,1">
+          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Foreground="{TemplateBinding Foreground}"/>
+         </Border>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource BtnToolHoverBg}"/></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#0369A1"/><Setter Property="Foreground" Value="White"/></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value>
+       </Setter>
+      </Style>
+     </ListBox.ItemContainerStyle>
+    </ListBox>
+   </DockPanel>
+  </Border>
+  <Border Grid.Column="1" Margin="14,0,0,0" Background="{DynamicResource BgCard}" CornerRadius="9" Padding="20">
+   <Grid>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition x:Name="FormRow" Height="Auto"/>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*" MinHeight="82"/>
+     <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+     <TextBlock x:Name="InstructionTitle" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <TextBlock x:Name="InstructionInfo" TextWrapping="Wrap" Foreground="{DynamicResource TextConsole}" Margin="0,4,0,14"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" x:Name="FormScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel>
+
+     <UniformGrid x:Name="ProjectSelectors" Rows="1">
+      <StackPanel>
+       <TextBlock x:Name="SourceLabel"/>
+       <ComboBox x:Name="InstructionSource" IsEditable="True" Height="34" Margin="0,5,0,0"/>
+      </StackPanel>
+      <StackPanel x:Name="TargetPanel" Margin="10,0,0,0">
+       <TextBlock x:Name="TargetLabel"/>
+       <ComboBox x:Name="InstructionTarget" IsEditable="True" Height="34" Margin="0,5,0,0"/>
+      </StackPanel>
+     </UniformGrid>
+     <StackPanel x:Name="RegularScope">
+     <UniformGrid Columns="2" x:Name="TaskFields"/>
+     <StackPanel x:Name="CallPanel" Visibility="Collapsed">
+      <TextBlock x:Name="CallLabel" FontWeight="SemiBold" Margin="0,10,0,5"/>
+      <TextBox x:Name="CallJson" FontFamily="Consolas" FontSize="13" Height="162" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+     </StackPanel>
+     <TextBlock x:Name="ScopeLabel" Margin="0,14,0,5"/>
+     <TextBox x:Name="InstructionScope" Height="84" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+     </StackPanel>
+     </StackPanel>
+    </ScrollViewer>
+     <DockPanel Grid.Row="2" Margin="0,12">
+      <Button DockPanel.Dock="Right" x:Name="GenerateInstruction" Style="{DynamicResource SlateToolButton}" Padding="16,8" Click="BuildInstruction"/>
+      <TextBlock x:Name="DraftLabel" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     </DockPanel>
+    <StackPanel Grid.Row="4" Margin="0,8,0,0">
+     <TextBlock x:Name="InstructionStatus" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextMuted}"/>
+     <WrapPanel HorizontalAlignment="Right">
+      <Button x:Name="FillExample" Style="{DynamicResource SlateToolButton}" Padding="12,8" Margin="0,0,6,0" Click="FillExample_Click"/>
+      <Button x:Name="ClearInstruction" Style="{DynamicResource SlateToolButton}" Padding="12,8" Margin="0,0,6,0" Click="ClearInstruction_Click"/>
+      <Button x:Name="CopyInstruction" Background="#0369A1" Foreground="White" BorderThickness="0" Padding="18,8" FontWeight="SemiBold" Click="CopyInstruction_Click"/>
+     </WrapPanel>
+    </StackPanel>
+    <TextBox Grid.Row="3" x:Name="InstructionDraft" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Padding="12"/>
+   </Grid>
+  </Border>
+ </Grid>
+</Window>

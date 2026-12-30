@@ -16,7 +16,12 @@ internal static class App
             CultureInfo.DefaultThreadCurrentCulture=Inv;
             if(args.Length==3 && args[0]=="--wise-validation")
             {
-                WiseValidation.Check(args[2],int.Parse(args[1],Inv));
+                WiseValidation.Check(args[2],args[1]);
+                return 0;
+            }
+            if(args.Length>=2 && args[0]=="--wise-flow-helper")
+            {
+                FlowHelper.RunCli(args);
                 return 0;
             }
             var dir=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
@@ -25,15 +30,16 @@ internal static class App
             string envRoot=Environment.GetEnvironmentVariable("WISE_PROJECT");
             bool testRun=args.Contains("--self-test")||args.Contains("--test-ui");
             bool explicitRoot=!string.IsNullOrWhiteSpace(envRoot)||testRun;
-            string fixture=Directory.Exists(Path.Combine(home,"TestFixture","Ornek Proje"))
-                ? Path.Combine(home,"TestFixture","Ornek Proje")
-                : Path.Combine(home,"OrnekProje","Ornek Proje");
+            string fixture=Directory.Exists(Path.Combine(home,"TestFixture","Sample Project"))
+                ? Path.Combine(home,"TestFixture","Sample Project")
+                : Path.Combine(home,"SampleProjects","Sample Project");
             string root=!string.IsNullOrWhiteSpace(envRoot)?envRoot:(testRun?fixture:"");
             var ws=new Workspace(home,root,explicitRoot);
+            Turkish=!stdio&&!testRun&&SavedTurkish(ws.State);
             if(stdio){new Mcp(ws).Run();return 0;}
             var app=new Application();
             app.Resources.MergedDictionaries.Add(new ResourceDictionary{
-                Source=new Uri("pack://application:,,,/ActionButtons.xaml",UriKind.Absolute)});
+                Source=new Uri("pack://application:,,,/UI/ActionButtons.xaml",UriKind.Absolute)});
             if(args.Contains("--self-test")){MainWindow.SelfTest(ws);return 0;}
             if(args.Contains("--preview")){ws.Preview(true);return 0;}
             if(args.Contains("--test-ui"))
@@ -43,7 +49,7 @@ internal static class App
                 return 0;
             }
             using var mutex=new Mutex(true,@"Local\WiseScadaMcpDashboard",out bool first);
-            if(!first){MessageBox.Show("Wise Scada MCP Server (non official) paneli zaten açık.");return 0;}
+            if(!first){AppDialog.Show(UiText("Wise SCADA MCP Server (unofficial) is already open."),UiText("Wise SCADA MCP Server"),MessageBoxButton.OK,MessageBoxImage.Information);return 0;}
             app.ShutdownMode=ShutdownMode.OnExplicitShutdown;
             if(!UsageNotice.Accepted(UsageNotice.Record)&&new UsageNotice(UsageNotice.Record).ShowDialog()!=true)
             {

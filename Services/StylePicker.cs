@@ -25,7 +25,7 @@ internal sealed partial class TagView
         float size=(float?)initial?["size"]??10f;
         int style=(int?)initial?["style"]??0;
         string current=values.FirstOrDefault()??"";
-        string label=values.Length>1?"Karışık":current==""?"Seç":font?$"{family} · {size:0.##} pt":current;
+        string label=values.Length>1?UiText("Mixed"):current==""?UiText("Select"):font?$"{family} · {size:0.##} pt":current;
         var bar=new DockPanel();
         var more=new TextBlock{Text="…",FontWeight=FontWeights.Bold,Margin=new Thickness(5,0,0,0)};
         DockPanel.SetDock(more,Dock.Right);bar.Children.Add(more);
@@ -65,7 +65,7 @@ internal sealed partial class TagView
                     CommitField(key,$"#{c.R:X2}{c.G:X2}{c.B:X2}");
                 }
             }
-            catch(Exception e){MessageBox.Show(this,e.Message,Project.BulkFields[key]);}
+            catch(Exception e){AppDialog.Show(this,e.Message,Project.BulkFields[key],MessageBoxButton.OK,MessageBoxImage.Warning);}
         };
         return button;
     }

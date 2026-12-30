@@ -50,19 +50,24 @@ internal sealed partial class Workspace
                 if(File.Exists(file)) Skills[Path.GetFileName(dir)]=File.ReadAllText(file);
             }
     }
+    const string PreviewSuffix="_Preview";
+    const string LegacyPreviewSuffix="_yedek";
+    static bool IsPreviewName(string name)=>name.EndsWith(PreviewSuffix,StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(LegacyPreviewSuffix,StringComparison.OrdinalIgnoreCase);
+
     internal static string SafeBackupName(string projectName)
     {
-        string clean=Regex.Replace((projectName??"Proje").Trim(),@"\s+","_");
+        string clean=Regex.Replace((projectName??"Project").Trim(),@"\s+","_");
         clean=Regex.Replace(clean,@"[<>:""/\\|?*]","_").Trim('_');
-        if(clean.Length==0)clean="Proje";
-        return clean.EndsWith("_yedek",StringComparison.OrdinalIgnoreCase)?clean:clean+"_yedek";
+        if(clean.Length==0)clean="Project";
+        return clean.EndsWith(PreviewSuffix,StringComparison.OrdinalIgnoreCase)?clean:clean+PreviewSuffix;
     }
     public void SetRoot(string root)
     {
         if(string.IsNullOrWhiteSpace(root))
         {
             PanelDraft=null;
-            Root="";OrigWscadaName="";BackupName="none_yedek";StagingDir="";StagingWscada="";
+            Root="";OrigWscadaName="";BackupName="none_Preview";StagingDir="";StagingWscada="";
             DraftPath=Path.Combine(State,"none.staging.json");
             DraftImagesDir=Path.Combine(State,"none.images");
             LockPath=Path.Combine(State,"none.lock");
@@ -74,7 +79,18 @@ internal sealed partial class Workspace
         OrigWscadaName=wscada!=null?Path.GetFileName(wscada):Path.GetFileName(Root)+".wscada";
         BackupName=SafeBackupName(Path.GetFileNameWithoutExtension(OrigWscadaName));
         string parent=Path.GetDirectoryName(Root);
-        string cand=string.IsNullOrEmpty(parent)?Path.Combine(State,BackupName):Path.Combine(parent,BackupName);
+        var folder=string.IsNullOrEmpty(parent)?State:parent;
+        string cand=Path.Combine(folder,BackupName);
+        // Resume an existing draft in place. Never rename an open project.
+        var legacyName=BackupName.Substring(0,BackupName.Length-PreviewSuffix.Length)+LegacyPreviewSuffix;
+        var legacy=Path.Combine(folder,legacyName);
+        if(!File.Exists(Path.Combine(cand,".wise-staging.json")) &&
+           File.Exists(Path.Combine(legacy,".wise-staging.json")) &&
+           !string.Equals(legacy,Root,StringComparison.OrdinalIgnoreCase))
+        {
+            BackupName=legacyName;
+            cand=legacy;
+        }
         if(string.Equals(Path.GetFullPath(cand).TrimEnd('\\'),Root,StringComparison.OrdinalIgnoreCase))
             cand=Path.Combine(State,BackupName);
         StagingDir=Path.GetFullPath(cand).TrimEnd('\\');
@@ -134,7 +150,7 @@ internal sealed partial class Workspace
             if(full.StartsWith(previewRoot,StringComparison.OrdinalIgnoreCase))return null;
             string fname=Path.GetFileNameWithoutExtension(full);
             string dirName=Path.GetFileName(Path.GetDirectoryName(full)?.TrimEnd('\\')??"");
-            if(fname.EndsWith("_yedek",StringComparison.OrdinalIgnoreCase)||dirName.EndsWith("_yedek",StringComparison.OrdinalIgnoreCase))
+            if(IsPreviewName(fname)||IsPreviewName(dirName))
                 return null;
             return full;
         }
@@ -213,7 +229,7 @@ internal sealed partial class Workspace
             if(!Regex.IsMatch(name,@"(?i)(\.wscada$|\.bin$|^design\.json$|^source_.*\.cs$)"))continue;
             var info=new FileInfo(file);
             Require(!info.Attributes.HasFlag(FileAttributes.ReparsePoint) && info.Length<=16*1024*1024 &&
-                    (size+=info.Length)<=128*1024*1024,"Dosya desteklenmiyor "+name);
+                    (size+=info.Length)<=128*1024*1024,UiText("Unsupported file ")+name);
             string key=name.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase)&&!string.IsNullOrEmpty(mapWscadaTo)
                 ? mapWscadaTo : name;
             data[key]=File.ReadAllBytes(file);
@@ -222,12 +238,12 @@ internal sealed partial class Workspace
     }
     public Files Disk()
     {
-        Require(HasProject,"Aktif Wise SCADA projesi yok. Wise SCADA'da bir proje açın veya panelden seçip bağlanın.");
+        Require(HasProject,UiText("No active Wise SCADA project. Open one in Wise SCADA or select and connect from the panel."));
         return ReadDirRecords(Root);
     }
     Files ReadStagingData(Files diskFallback)
     {
-        Require(Directory.Exists(StagingDir),"Çalışma kopyası bulunamadı: "+StagingDir);
+        Require(Directory.Exists(StagingDir),UiText("Working copy not found: ")+StagingDir);
         string origWscada=diskFallback.Keys.Single(k=>k.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase));
         var data=ReadDirRecords(StagingDir,origWscada);
         if(!data.ContainsKey(origWscada))data[origWscada]=diskFallback[origWscada];
@@ -237,7 +253,10 @@ internal sealed partial class Workspace
     {
         if(!forceReset && File.Exists(DraftPath) && Directory.Exists(StagingDir))return;
         Directory.CreateDirectory(StagingDir);
-        Require((File.GetAttributes(StagingDir)&FileAttributes.ReparsePoint)==0,"Yedek çalışma dizini geçersiz");
+        Require((File.GetAttributes(StagingDir)&FileAttributes.ReparsePoint)==0,UiText("Invalid working directory"));
+        Require(!Directory.EnumerateFiles(StagingDir,"*.wscada").Any(path=>
+            !string.Equals(path,StagingWscada,StringComparison.OrdinalIgnoreCase)),
+            UiText("An unrelated project already occupies the preview folder."));
         string origWscada=disk.Keys.Single(k=>k.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase));
         var keep=new HashSet<string>(disk.Keys.Where(k=>!k.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase)),StringComparer.OrdinalIgnoreCase);
         keep.Add(Path.GetFileName(StagingWscada));
@@ -298,7 +317,7 @@ internal sealed partial class Workspace
                 }
             }
             catch{}
-            if(strict) Require(false,"Proje dışarıdan değişti. Kaydetme durduruldu.");
+            if(strict) Require(false,UiText("Project changed externally. Save stopped."));
             return new Project(new Files(disk,StringComparer.OrdinalIgnoreCase));
         }
         return new Project(ReadStagingData(disk));
@@ -309,28 +328,28 @@ internal sealed partial class Workspace
         conflict=false;
         if(!useDraft)return new Project(disk);
         var draft=Pending();
-        Require(draft!=null,"Taslak bulunamadı. Görünümü yenileyin.");
+        Require(draft!=null,UiText("Draft not found. Refresh the view."));
         Require(File.Exists(StagingWscada)&&Directory.GetFiles(StagingDir,"*.wscada").Length==1,
-            "Taslak dosyası eksik veya birden fazla proje var: "+StagingDir);
+            UiText("Missing draft file or multiple projects: ")+StagingDir);
         conflict=Revision(disk)!=(string)draft["before"];
         return new Project(ReadStagingData(disk));
     }
     public Project Current()=>PanelDraft.HasValue&&Pending()!=null?ViewProject(PanelDraft.Value,out _):Working(Disk(),Pending(),false);
-    static readonly Regex SafeRecordRx=new(@"^(Network(?:_\d+)?|(?:Screen|Script|Alarm|Recipe|Trigger)(?:s|_\d+)|Users|Setup|Databases)\.bin$",RegexOptions.Compiled);
+    static readonly Regex SafeRecordRx=new(@"^(Network(?:_\d+)?|(?:Screen|Script|Alarm|Recipe|Trigger|Flow|Page|Report|Server|Client|MQTTClient|Email|Notification|SoftPLC)(?:s|_\d+)|Users|Setup|Databases|Redundancy|WebServers)\.bin$",RegexOptions.Compiled);
     static string[] Changes(Files old, Files data)
     {
         var addedOrMod=data.Keys.Where(k=>!old.TryGetValue(k,out var v)||!data[k].SequenceEqual(v));
         var removed=old.Keys.Where(k=>!data.ContainsKey(k));
         return addedOrMod.Concat(removed)
-            .OrderBy(k=>k is "Network.bin" or "Screens.bin" or "Scripts.bin" or "Alarms.bin" or "Recipes.bin" or "Triggers.bin" or "Users.bin")
+            .OrderBy(k=>k is "Network.bin" or "Screens.bin" or "Scripts.bin" or "Alarms.bin" or "Recipes.bin" or "Triggers.bin" or "Flows.bin" or "Users.bin")
             .ThenBy(k=>k).ToArray();
     }
 
     internal JObject StageBulk(string expectedRoot,JObject plan,bool preview)
     {
-        Require(HasProject&&Root==expectedRoot,"Bağlı proje değişti. Görünümü yeniden açın.");
+        Require(HasProject&&Root==expectedRoot,UiText("Connected project changed. Reopen the view."));
         using var guard=new FileStream(LockPath,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        Require((Pending()!=null)==(bool)plan["draft"],"Taslak durumu değişti. Görünümü yenileyin.");
+        Require((Pending()!=null)==(bool)plan["draft"],UiText("Draft status changed. Refresh the view."));
         return JObject.FromObject(Stage(plan,preview,true,true));
     }
     object Stage(JObject plan,bool preview,bool repair=false,bool bulk=false)
@@ -338,10 +357,10 @@ internal sealed partial class Workspace
         var old=Disk();var draft=Pending();
         bool draftOnly=bulk&&draft!=null&&plan["field"]!=null&&plan["replacements"]==null&&
             (string)plan["draftOnlySource"]==Revision(old)&&(string)draft["before"]!=Revision(old);
-        if(repair&&draft!=null&&!draftOnly)Require((string)draft["before"]==Revision(old),"Kaynak proje değişti. Taslağı kontrol edin.");
+        if(repair&&draft!=null&&!draftOnly)Require((string)draft["before"]==Revision(old),UiText("Source project changed. Check the draft."));
         if(draftOnly)Require(File.Exists(StagingWscada)&&Directory.GetFiles(StagingDir,"*.wscada").Length==1&&
             (File.GetAttributes(StagingDir)&FileAttributes.ReparsePoint)==0&&
-            string.Equals((string)draft["source"],Root,StringComparison.OrdinalIgnoreCase),"Taslak kaynağı doğrulanamadı.");
+            string.Equals((string)draft["source"],Root,StringComparison.OrdinalIgnoreCase),UiText("Cannot verify draft source."));
         var project=draftOnly?new Project(ReadStagingData(old)):Working(old,draft);
         string current=Revision(project.Data);
         if(bulk && plan["replacements"] is JArray)project.ApplySearch(plan);
@@ -355,32 +374,43 @@ internal sealed partial class Workspace
             project.Apply(plan);
         }
         var verification=project.ValidateUpdate();
-        if(repair)Require((bool)verification["ok"],Json(verification["errors"]));
+        if(project.FlowRepairs.Count>0)verification["flow_repairs"]=project.FlowRepairs;
+        if(repair||plan.Rows("flows").Any())Require((bool)verification["ok"],Json(verification["errors"]));
         string id=Revision(project.Data);
-        Require(id!=current,"Değişiklik yok");
+        Require(id!=current,UiText("No changes"));
         var plans=draft?["plans"]?.DeepClone() as JArray??new JArray();
         plans.Add(plan);
-        Require(Revision(old)==Revision(Disk()),"Aktif proje değişti");
+        Require(Revision(old)==Revision(Disk()),UiText("Active project changed"));
         if(!preview)
         {
-            if(draftOnly)Require(JToken.DeepEquals(Pending(),draft)&&Revision(ReadStagingData(old))==current,"Taslak değişti. Yenileyin.");
-            else if(repair)Require(Revision(Working(old,Pending()).Data)==current,"Taslak değişti. Yeniden denetleyin.");
+            if(draftOnly)Require(JToken.DeepEquals(Pending(),draft)&&Revision(ReadStagingData(old))==current,UiText("Draft changed. Refresh."));
+            else if(repair)Require(Revision(Working(old,Pending()).Data)==current,UiText("Draft changed. Repeat audit."));
             EnsureStagingFrom(old);
             WriteStagingChanges(project.Data);
             Atomic(DraftPath,Json(new{source=Root,staging=StagingDir,staging_file=StagingWscada,before=draftOnly?(string)draft["before"]:Revision(old),after=id,plans}));
         }
         return new{project_id="source",project=Root,staging=StagingDir,staging_file=StagingWscada,preview,saved=false,changes=Changes(old,project.Data),draft_id=id,verification};
     }
-    object Save(string id)
+    static readonly HashSet<string> EditorMetaBins=new(StringComparer.OrdinalIgnoreCase){"ProjectHistory.bin","AiChatHistory.bin"};
+    internal JObject SaveDraftToOriginal(string id,bool allowOverwrite)
+    {
+        Require(HasProject,UiText("No active Wise SCADA project. Open one in Wise SCADA or select and connect from the panel."));
+        using var guard=new FileStream(LockPath,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        return JObject.FromObject(Save(id,allowOverwrite));
+    }
+    object Save(string id,bool allowOverwrite=false)
     {
         var draft=Pending();
-        Require(draft!=null,"Kaydedilecek taslak yok");
-        var old=Disk();var project=Working(old,draft);
+        Require(draft!=null,UiText("No draft to save"));
+        var old=Disk();
+        var project=allowOverwrite?new Project(ReadStagingData(old)):Working(old,draft);
         string currentId=Revision(project.Data);
-        Require(id==currentId,"Taslak değişti");
+        Require(id==currentId,UiText("Draft changed"));
         var check=project.ValidateUpdate();
         Require((bool)check["ok"],Json(check["errors"]));
-        var changed=Changes(old,project.Data);
+        var changed=Changes(old,project.Data)
+            .Where(k=>!EditorMetaBins.Contains(k) && !k.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase))
+            .ToArray();
         var done=new Stack<string>();
         string temp=Path.Combine(Path.GetDirectoryName(Root),".wise-save-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
@@ -388,11 +418,11 @@ internal sealed partial class Workspace
         {
             foreach(string k in changed)
             {
-                Require(SafeRecordRx.IsMatch(k),"Beklenmeyen dosya "+k);
+                Require(SafeRecordRx.IsMatch(k),UiText("Unexpected file ")+k);
                 if(project.Data.TryGetValue(k,out var bytes))
                     File.WriteAllBytes(Path.Combine(temp,k),bytes);
             }
-            Require(Revision(old)==Revision(Disk()),"Dosyalar değişti");
+            Require(Revision(old)==Revision(Disk()),UiText("Files changed"));
             foreach(string k in changed)
             {
                 string path=Path.Combine(Root,k),src=Path.Combine(temp,k);
@@ -400,20 +430,27 @@ internal sealed partial class Workspace
                 {
                     if(old.TryGetValue(k,out var previous))
                     {
-                        Require(File.ReadAllBytes(path).SequenceEqual(previous),"Dosya değişti "+k);
+                        Require(File.ReadAllBytes(path).SequenceEqual(previous),UiText("File changed ")+k);
                         File.Delete(path);
                         done.Push(k);
                     }
                 }
                 else if(old.TryGetValue(k,out var previous))
                 {
-                    Require(File.ReadAllBytes(path).SequenceEqual(previous),"Dosya değişti "+k);
+                    Require(File.ReadAllBytes(path).SequenceEqual(previous),UiText("File changed ")+k);
                     File.Replace(src,path,null);
                     done.Push(k);
                 }
                 else { File.Move(src,path); done.Push(k); }
             }
-            var actual=Disk();Require(Revision(actual)==currentId,"Kayıt doğrulanamadı");
+            var actual=Disk();
+            foreach(string k in changed)
+            {
+                if(project.Data.TryGetValue(k,out var expected))
+                    Require(actual.TryGetValue(k,out var written)&&written.SequenceEqual(expected),UiText("Cannot verify save"));
+                else
+                    Require(!actual.ContainsKey(k),UiText("Cannot verify save"));
+            }
             var verification=new Project(actual).Audit(true);
             var savedImages=new List<string>();
             if(Directory.Exists(DraftImagesDir))
@@ -455,7 +492,7 @@ internal sealed partial class Workspace
                 }
                 catch{failed.Add(k);}
             }
-            Require(failed.Count==0,"Geri alınamayan dosyalar: "+string.Join(", ",failed));
+            Require(failed.Count==0,UiText("Files that could not be restored: ")+string.Join(", ",failed));
             throw;
         }
         finally {Directory.Delete(temp,true);}
@@ -481,7 +518,7 @@ internal sealed partial class Workspace
         Files PreviewData()
         {
             Require(File.Exists(StagingWscada)&&Directory.GetFiles(StagingDir,"*.wscada").Length==1,
-                "Taslak proje dosyası eksik veya birden fazla proje var: "+StagingDir);
+                UiText("Missing draft project file or multiple projects: ")+StagingDir);
             return ReadDirRecords(StagingDir);
         }
         var data=draft==null?old:PreviewData();
@@ -490,15 +527,15 @@ internal sealed partial class Workspace
         string BackupStamp()=>Directory.Exists(StagingDir)?Revision(ReadDirRecords(StagingDir)):"";
         string beforeClose=open?BackupStamp():"";
         if(open&&PreviewEditor.Reuse(StagingWscada,token,confirm))return StagingWscada;
-        if(open)Require(beforeClose==BackupStamp(),"Yedek kapanırken dosyalar değişti. Değişiklikleri kontrol edip yeniden Önizle’ye basın.");
+        if(open)Require(beforeClose==BackupStamp(),UiText("Files changed while closing the working copy. Check changes and select Preview again."));
         var check=new Project(data).ValidateUpdate();
         Require((bool)check["ok"],Json(check["errors"]));
         if(draft==null)
         {
-            Require(Pending()==null&&Revision(Disk())==revision,"Proje değişti. Önizlemeyi yenileyin.");
+            Require(Pending()==null&&Revision(Disk())==revision,UiText("Project changed. Refresh preview."));
             EnsureStagingFrom(old,true);
         }
-        else Require(Pending()!=null&&Revision(PreviewData())==revision,"Taslak değişti. Önizlemeyi yenileyin.");
+        else Require(Pending()!=null&&Revision(PreviewData())==revision,UiText("Draft changed. Refresh preview."));
         if(open)PreviewEditor.Launch(StagingWscada,token);
         return StagingWscada;
     }
@@ -506,24 +543,24 @@ internal sealed partial class Workspace
     {
         string name=((string)a["name"]??"").Trim();
         Require(Regex.IsMatch(name,@"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpg|jpeg|bmp|svg)$",RegexOptions.IgnoreCase),
-            "Geçersiz görsel adı (yalnız png/jpg/bmp/svg)");
+            UiText("Invalid image name (PNG/JPG/BMP/SVG only)"));
         string src=(string)a["source_path"];
         string b64=(string)a["base64"];
         Require(!string.IsNullOrWhiteSpace(src)^!string.IsNullOrWhiteSpace(b64),
-            "source_path veya base64 alanlarından tam biri verilmeli");
+            UiText("Specify exactly one of source_path or base64"));
         byte[] bytes;
         if(!string.IsNullOrWhiteSpace(src))
         {
-            Require(File.Exists(src),"Görsel dosyası bulunamadı: "+src);
+            Require(File.Exists(src),UiText("Image file not found: ")+src);
             var info=new FileInfo(src);
             Require(!info.Attributes.HasFlag(FileAttributes.ReparsePoint)&&info.Length>0&&info.Length<=4*1024*1024,
-                "Görsel dosyası geçersiz veya 4 MB sınırını aşıyor");
+                UiText("Invalid image or over 4 MB"));
             bytes=File.ReadAllBytes(src);
         }
         else
         {
             bytes=Convert.FromBase64String(b64.Trim());
-            Require(bytes.Length>0&&bytes.Length<=4*1024*1024,"Görsel boyutu 4 MB sınırını aşıyor");
+            Require(bytes.Length>0&&bytes.Length<=4*1024*1024,UiText("Image exceeds 4 MB"));
         }
         var old=Disk();var draft=Pending();
         EnsureStagingFrom(old);
@@ -545,9 +582,9 @@ internal sealed partial class Workspace
         foreach(var pair in data)
         {
             string path=Path.Combine(dir,pair.Key);File.WriteAllBytes(path,pair.Value);
-            Require(Hash(File.ReadAllBytes(path))==manifest[pair.Key],"Yedek doğrulanamadı");
+            Require(Hash(File.ReadAllBytes(path))==manifest[pair.Key],UiText("Backup verification failed"));
         }
-        Require(Revision(data)==Revision(Disk()),"Proje değişti");
+        Require(Revision(data)==Revision(Disk()),UiText("Project changed"));
         Atomic(Path.Combine(dir,"manifest.json"),Json(manifest));
         return new{backup_id=id,fingerprint=Revision(data),files=data.Keys};
     }
@@ -557,19 +594,24 @@ internal sealed partial class Workspace
         return new{added=right.Except(left).OrderBy(x=>x),removed=left.Except(right).OrderBy(x=>x),
             changed=left.Intersect(right).Where(k=>!JToken.DeepEquals(a[k],b[k])).OrderBy(x=>x)};
     }
-    public JObject Call(string tool,JObject args)
+    public JObject Call(string tool,JObject args)=>Call(tool,args,null);
+    internal JObject Call(string tool,JObject args,string expectedRoot)
     {
         Schema.Check(tool,args);
         if(tool is "list_symbol_categories" or "list_symbols" or "search_symbols" or "preview_symbol")
             return Symbols.Query(tool,args);
+        if(tool=="list_flow_blocks")
+            return FlowHelper.QueryBlocks(args);
         if(tool is "list_tia_sessions" or "read_tia_project" or "list_tia_tags" or "get_tia_db")
             return Tia.Run(tool,args);
         if(tool=="search_docs")
             return JObject.FromObject(Docs.Search(Home,(string)args["query"]??"",(string)args["topic"]??"",(int?)args["limit"]??15));
         if(!ExplicitRoot)SyncActiveFromHost();
+        if(expectedRoot!=null)
+            Require(string.Equals(expectedRoot,Root,StringComparison.OrdinalIgnoreCase),UiText("Project changed. Reopen TIA import."));
         if(tool is "list_projects" or "list_skills" or "select_project")
             return JObject.FromObject(Run(tool,args));
-        Require(HasProject,"Aktif Wise SCADA projesi yok. Wise SCADA'da bir proje açın veya panelden seçip bağlanın.");
+        Require(HasProject,UiText("No active Wise SCADA project. Open one in Wise SCADA or select and connect from the panel."));
         using var guard=new FileStream(LockPath,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         try{return JObject.FromObject(Run(tool,args));}
         catch(Exception e) when(tool=="audit_project"){return JObject.FromObject(new{ok=false,errors=new[]{e.Message}});}
@@ -585,12 +627,12 @@ internal sealed partial class Workspace
                 return new{source=HasProject?Root:null,project_id=HasProject?"source":null,connected=HasProject,live=false,pending=d!=null,open_projects=open};
             case "select_project":
                 string rawPath=((string)a["path"]??"").Trim().Trim('"');
-                Require(rawPath.Length>0,"Proje klasörü veya .wscada dosya yolu gerekli");
+                Require(rawPath.Length>0,UiText("Project folder or .wscada file required"));
                 string targetDir=File.Exists(rawPath)&&rawPath.EndsWith(".wscada",StringComparison.OrdinalIgnoreCase)
                     ? Path.GetDirectoryName(Path.GetFullPath(rawPath))
                     : Path.GetFullPath(rawPath);
                 Require(Directory.Exists(targetDir)&&Directory.EnumerateFiles(targetDir,"*.wscada").Any(),
-                    "Geçerli Wise SCADA projesi (.wscada) bulunamadı: "+rawPath);
+                    UiText("No valid Wise SCADA project (.wscada) found: ")+rawPath);
                 SetRoot(targetDir);
                 PersistActiveProject();
                 var selProj=Current();
@@ -600,7 +642,7 @@ internal sealed partial class Workspace
                 if(d==null)return new{pending=false,staging=StagingDir,staging_file=StagingWscada};
                 return new{pending=true,draft_id=PendingDraftId(),staging=StagingDir,staging_file=StagingWscada,plans=d["plans"]};
             case "discard_draft":
-                Require(d!=null && (string)a["draft_id"]==PendingDraftId(),"Taslak değişti");
+                Require(d!=null && (string)a["draft_id"]==PendingDraftId(),UiText("Draft changed"));
                 File.Delete(DraftPath);
                 try{if(Directory.Exists(StagingDir))Directory.Delete(StagingDir,true);}catch{}
                 return new{discarded=true,staging=StagingDir};
@@ -613,7 +655,7 @@ internal sealed partial class Workspace
                 string name=(string)a["name"];
                 if(!name.Contains('_'))name+="_0";
                 var existing=Current().Screen(id).Controls.SingleOrDefault(c=>c.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
-                Require(tool=="add_symbol"?existing==null:existing?.Fields[2]=="Symbol","Sembol adı mevcut veya hedef bulunamadı");
+                Require(tool=="add_symbol"?existing==null:existing?.Fields[2]=="Symbol",UiText("Symbol name already exists or target not found"));
                 var item=(JObject)a.DeepClone();
                 item.Remove("screen_id");
                 item.Remove("preview");
@@ -647,6 +689,8 @@ internal sealed partial class Workspace
             case "list_alarms":return new{result=p.Alarms()};
             case "list_recipes":return new{result=p.Recipes()};
             case "list_triggers":return new{result=p.Triggers()};
+            case "list_flows":return new{result=p.Flows()};
+            case "get_flow":return p.GetFlow((int?)a["flow_id"],(string)a["name"]);
             case "list_users":return new{result=p.Users()};
             case "get_script":
                 string sname=((string)a["name"]??"").Trim();
@@ -654,7 +698,7 @@ internal sealed partial class Workspace
                 if(sname.Length==0)
                     return new{result=allScripts.Select((s,idx)=>new{id=idx,name=s.name,language=s.lang,lines=s.code.Split('\n').Length}).ToList()};
                 var hit=allScripts.FirstOrDefault(s=>s.name.Equals(sname,StringComparison.OrdinalIgnoreCase));
-                Require(hit.name!=null,"Script bulunamadı: "+sname);
+                Require(hit.name!=null,UiText("Script not found: ")+sname);
                 return new{name=hit.name,language=hit.lang,source=hit.code};
             case "list_tags":return new{result=p.Tags((string)a["query"]??"")};
             case "get_screen":return p.Screen((int)a["screen_id"]).View();
@@ -677,10 +721,10 @@ internal sealed partial class Workspace
                                JObject.FromObject(p.Data.ToDictionary(x=>x.Key,x=>Hash(x.Value))))};
             case "dependencies":
                 var info=p.Inspect();string key=(string)a["object_key"]??"";
-                Require(key==""||info["objects"][key]!=null,"Nesne yok");
+                Require(key==""||info["objects"][key]!=null,UiText("No object"));
                 return new{edges=info["edges"].Where(e=>key==""||(string)e["source"]==key||(string)e["target"]==key),
                     errors=info["errors"],warnings=info["warnings"]};
-            default:throw new InvalidDataException("Bilinmeyen araç");
+            default:throw new InvalidDataException(UiText("Unknown tool"));
         }
     }
 }

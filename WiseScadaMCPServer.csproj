@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Resources/WiseScada.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <RootNamespace>WiseScada</RootNamespace>
@@ -12,8 +13,9 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="App.cs;MainWindow.xaml.cs;TiaImportWindow.xaml.cs;InstructionWindow.xaml.cs;Services/*.cs"/>
-    <Page Include="MainWindow.xaml;TiaImportWindow.xaml;InstructionWindow.xaml;ActionButtons.xaml"/>
+    <Compile Include="App.cs;UI/*.cs;Services/*.cs"/>
+    <Resource Include="Resources/WiseScada.ico"/>
+    <Page Include="UI/*.xaml"/>
     <Reference Include="System.Windows.Forms"/>
     <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\Microsoft.CodeAnalysis.dll</HintPath></Reference>
     <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(ProgramW6432)\Fultek\Wise SCADA\Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference>
@@ -27,8 +29,11 @@
     <Reference Include="System.Net.Http"/>
     <Reference Include="Microsoft.CSharp"/>
     <Reference Include="System.Drawing;System.IO.Compression;System.IO.Compression.FileSystem;System.Xml.Linq"/>
-    <EmbeddedResource Include="Guide.txt" LogicalName="Guide.txt"/>
-    <EmbeddedResource Include="Tools.json" LogicalName="Tools.json"/>
+    <EmbeddedResource Include="Resources/Guide.txt" LogicalName="Guide.txt"/>
+    <EmbeddedResource Include="Resources/McpExamples.json" LogicalName="McpExamples.json"/>
+    <EmbeddedResource Include="Localization/Skills/*.tr.md" WithCulture="false" LogicalName="%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="Localization/Turkish.json" LogicalName="Turkish.json"/>
+    <EmbeddedResource Include="Resources/Tools.json" LogicalName="Tools.json"/>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>
     <ProjectReference Include="TiaReader\TiaReader.csproj" ReferenceOutputAssembly="false"/>
   </ItemGroup>

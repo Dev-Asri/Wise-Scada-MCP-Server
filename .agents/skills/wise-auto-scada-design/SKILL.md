@@ -1,23 +1,22 @@
 ---
 name: wise-auto-scada-design
-description: Açık TIA Portal projesinden gerekli PLC tag ve DB alanlarını otomatik seçip hibrit Wise SCADA ekranları (yerel bileşenler + AI görselleri + WebView2 SVG/HTML5) tasarlarken uygula.
+description: Design hybrid Wise SCADA screens using the required PLC tags and DB fields from an open TIA Portal project. Supports English and Turkish requests.
 ---
 
-# TIA Portal → Hibrit Wise SCADA Otomatik Tasarım
+# Hybrid screen design from TIA Portal
 
-1. **Bağlamı doğrula:** `list_projects` ile aktif Wise SCADA projesini, `list_networks` / `list_alarms` / `list_recipes` / `list_triggers` / `list_users` / `get_script` ile mevcut yapıyı, `list_tia_sessions` ve `read_tia_project` ile açık TIA Portal projesini ve PLC'sini doğrula. Wise SCADA özellik veya adresleme ayrıntısı gerektiğinde `search_docs` aracını kullan.
-2. **Fonksiyonel grupları çıkar:** `list_tia_tags` ve `get_tia_db` ile PLC etiketlerini ve Standard DB'leri analiz et. Makine/proses yapısına göre 3–6 net operatör sayfası planla (örn. `AnaEkran`, `IsiKontrol`, `ManuelEmniyet`, `Recete`, `Alarmlar`).
-3. **Sadece gerekli etiketleri ve altyapıyı aktar:** 2.000 tagın tamamını değil, tasarlanan sayfalarda gerçekten kullanılacak PLC tag ve Standard DB alanlarını seç. Her etiketi Wise SCADA Profinet adres biçimiyle (`M 602.0`, `MW 708`, `I 0.0`, `Q 2.0`, `DB15.DBW0`, `DB6.DBD20`) ve `"network": "Profinet"` ile `build_project` planına ekle (`list_tags` ile mevcut ad/adres çakışmalarını kontrol et, varsa `"update": true` kullan). Gerektiğinde `networks` (Modbus TCP/UDP/RTU, OPC UA Client, Profinet), etiketlerde `historicals` veri kaydı, `recipes`, `triggers` ve `users` tanımları ile mevcut nesnelerde `update: true` / `delete: true` işlemlerini kullanabilirsin.
-4. **Hibrit ekran tasarımı yap:**
-   - **Ekran çözünürlüğü ve ölçekleme:** Hedef panel/monitör çözünürlüğü belirtilmedikçe `1024x768` (standart operatör paneli) kullan; `1920x1080` gibi büyük çözünürlükleri yalnızca açıkça istendiğinde seç. Mevcut ekranı yeni çözünürlüğe uyarlamak için `"scale": true` ile `width` / `height` ver.
-   - **Gezinme ve stil:** Üst/sol menü çubuğunda koyu renkli `Panel` + ekranlar arası geçiş için `Button` (`"navigate": "<HedefEkran>"`, isteğe bağlı `"navigate_mode": "Replace Existing" | "Dialog" | "New Window" | "Close"`), tutarlı `back_color`, `fore_color`, `font_family`, `font_size`, `font_bold` kullan.
-   - **Yerel Wise SCADA kontrolleri:** Sayısal göstergeler için `CircularGauge`, `LinearGauge`, `NumericIndicator`, `Gauge`, `Trend`, `Label` (`unit` ekli); kontrol için `Button` (`tag`), `CheckBox`; alarm sayfası için `AlarmView`.
-   - **AI görselleri (`PictureBox`):** Makineye özel P&ID/izometrik görsel üretip `add_image(name, source_path|base64)` ile taslağa ekle, ekrana `PictureBox` (`"image": "makine.png"`) yerleştir ve üzerine canlı etiket/butonlar konumlandır.
-   - **İnteraktif SVG/HTML5 (`WebView2`):** Hareketli şemalar, çok bölgeli ısı haritaları veya modern proses göstergeleri için `WebView2` (`"html"` + `"tags": [...]`) kullan. HTML içinde `window.chrome.webview.addEventListener('message', e => { const d = JSON.parse(e.data); ... })` ile canlı verileri güncelle; komut göndermek için `window.chrome.webview.postMessage('SET|TagAdi|true')` kullan.
-5. **Doğrula ve taslakta bırak:** Önce `build_project(preview=true)`, sonra `build_project(preview=false)` ile taslağa yaz; ardından `audit_project` ve `check_scripts` çalıştır. Kullanıcı açıkça kaydetmek istemedikçe `save_project` çağırma.
+Respond in the user's language (English or Turkish).
 
-## Tema
-Kullanıcı başka bir tema istemedikçe açık zemin, koyu okunaklı metin ve açık renkli menü kullan.
+1. Confirm the active Wise project with list_projects. Inspect list_networks, list_alarms, list_recipes, list_triggers, list_users and get_script. Identify the open TIA Portal project and PLC with list_tia_sessions and read_tia_project. Use search_docs for Wise properties or addressing details.
 
-## Wise Symbol
-Yerel nesne için list_symbol_categories, list_symbols veya search_symbols ile İngilizce ad ara (pump, valve, blower). preview_symbol ile katalog görselini kontrol et. add_symbol veya build_project içinde kind=Symbol ve tam symbol_id kullan. MCP sembollerinde set_symbol_style ile symbol_color ve symbol_on_color (#RRGGBB), bind_symbol_tag ile BOOL symbol_tag ayarla. Boş symbol_tag bağı kaldırır. Düzenleme araçlarında preview varsayılan olarak true, false taslak oluşturur. Script veya timer ekleme. Kayıt öncesi audit_project ve check_scripts çalıştır.
+2. Analyze PLC tags and standard DBs with list_tia_tags and get_tia_db. Plan 3–6 clear pages based on process functions, such as Overview, Temperature, ManualSafety, Recipes and Alarms.
+
+3. Import only tags actually used by the design. Use Wise Profinet addresses such as M 602.0, MW 708, I 0.0, Q 2.0, DB15.DBW0 and DB6.DBD20 with "network": "Profinet". Check list_tags for conflicts and use update=true for intentional updates. Plans can define networks (Modbus TCP, UDP, RTU, OPC UA Client or Profinet), historicals, recipes, triggers and users. Existing objects accept update=true or delete=true where supported.
+
+4. Default to 1024×768 unless another resolution is requested. Use large resolutions such as 1920×1080 on explicit request. Resize an existing page with scale=true, width and height. Use a dark Panel for top or side navigation with Button controls. Set navigate to the destination and choose Replace Existing, Dialog, New Window or Close as navigate_mode. Keep back_color, fore_color, font_family, font_size and font_bold consistent. Use a light page, dark legible text and light menus unless another theme is requested.
+
+5. Choose native CircularGauge, LinearGauge, NumericIndicator, Gauge, Trend and Label controls for readings and unit labels. Use Button with tag or CheckBox for controls and AlarmView for alarms. Stage equipment illustrations with add_image using name and source_path or base64. Place a PictureBox with image set to machine.png and overlay the relevant indicators and buttons. For interactive SVG and heatmaps, use WebView2 with html and tags. Listen with window.chrome.webview.addEventListener('message', e => { const data = JSON.parse(e.data); }) and send commands with window.chrome.webview.postMessage('SET|TagName|true').
+
+6. Find native symbols with list_symbol_categories, list_symbols and search_symbols using English names such as pump, valve or blower. Inspect preview_symbol. Use add_symbol or kind=Symbol with the full symbol_id. Set symbol_color and symbol_on_color in #RRGGBB with set_symbol_style. Bind a BOOL with bind_symbol_tag. An empty symbol_tag unbinds it. Avoid extra scripts or timers.
+
+7. Preview with build_project(preview=true). Stage with preview=false, then run audit_project and check_scripts. Leave the draft unsaved unless the user explicitly requests saving.

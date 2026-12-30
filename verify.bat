@@ -16,5 +16,5 @@ if not exist ".venv\Scripts\python.exe" (
   echo Test client missing. Run uv sync --locked.
   exit /b 1
 )
-".venv\Scripts\python.exe" -X utf8 smoke.py --bat
+".venv\Scripts\python.exe" -X utf8 Tests\smoke.py --bat
 exit /b %errorlevel%

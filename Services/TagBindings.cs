@@ -34,7 +34,7 @@ internal sealed partial class Project
         {
             var control=new Element("1","Test_0","NumericUpDown","");
             control.Props["Minimum"]=BinProp(n);
-            Require((decimal)control.View()["properties"]["Minimum"]==n,"Minimum alanı");
+            Require((decimal)control.View()["properties"]["Minimum"]==n,UiText("Minimum field"));
         }
     }
     // Read only the known Compare string records. Never instantiate serialized project types.

@@ -1,0 +1,1326 @@
+[
+  {
+    "name": "project_info",
+    "en": "Project identifiers",
+    "bodyEN": "Map screen and network IDs to names. Identify numeric IDs suitable for get_screen.",
+    "group": 0,
+    "arguments": {}
+  },
+  {
+    "name": "list_tags",
+    "en": "Filter local tags",
+    "bodyEN": "List matching Pump tags in Network_0 by type. Distinguish stored initial values from live PLC readings.",
+    "group": 2,
+    "arguments": {
+      "query": "Pump"
+    }
+  },
+  {
+    "name": "get_screen",
+    "en": "Inspect control positions",
+    "bodyEN": "Verify the screen ID with list_screens. Tabulate control names, types, pixel positions, sizes and tag bindings.",
+    "group": 2,
+    "arguments": {
+      "screen_id": 1
+    }
+  },
+  {
+    "name": "list_screens",
+    "en": "Screen inventory",
+    "bodyEN": "Sort screen IDs by control count. Report unreadable screens separately from empty ones.",
+    "group": 2,
+    "arguments": {}
+  },
+  {
+    "name": "build_project",
+    "en": "Design a level gauge",
+    "bodyEN": "Preview a gauge bound to DemoLevel on a new screen. Report collisions with existing screen and tag names.",
+    "group": 2,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "DemoLevel",
+            "initial": 42.5
+          }
+        ],
+        "screens": [
+          {
+            "name": "DemoTank",
+            "width": 640,
+            "height": 420,
+            "controls": [
+              {
+                "kind": "Gauge",
+                "name": "LevelBar",
+                "x": 30,
+                "y": 50,
+                "width": 580,
+                "tag": "DemoLevel"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "draft_status",
+    "en": "Inspect the draft ID",
+    "bodyEN": "Summarize pending changes with their current draft_id. If no draft exists, skip save and discard steps.",
+    "group": 1,
+    "arguments": {}
+  },
+  {
+    "name": "save_project",
+    "en": "Review save requirements",
+    "bodyEN": "Never use the placeholder ID. Show draft_status, compare_projects, audit_project and check_scripts results. Request separate approval for the current ID before saving.",
+    "group": 1,
+    "arguments": {
+      "draft_id": "<draft_status.draft_id>"
+    }
+  },
+  {
+    "name": "discard_draft",
+    "en": "Review discarding changes",
+    "bodyEN": "Confirm the ID with draft_status. List changes that would be lost using compare_projects. Wait for explicit discard approval.",
+    "group": 1,
+    "arguments": {
+      "draft_id": "<draft_status.draft_id>"
+    }
+  },
+  {
+    "name": "list_projects",
+    "en": "Confirm active target",
+    "bodyEN": "Report the active path and pending changes. Stop on a target mismatch.",
+    "group": 0,
+    "arguments": {}
+  },
+  {
+    "name": "get_project",
+    "en": "Read project inventory",
+    "bodyEN": "Summarize stored project information and pending changes for source under separate headings.",
+    "group": 0,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "suggest_project_fixes",
+    "en": "Find repair candidates",
+    "bodyEN": "Group draft findings by screen and control. Show IDs, tag choices and current fingerprint for each candidate.",
+    "group": 3,
+    "arguments": {
+      "inspect_draft": true
+    }
+  },
+  {
+    "name": "apply_project_fixes",
+    "en": "Preview a binding repair",
+    "bodyEN": "Replace the zero fingerprint and example ID with suggest_project_fixes results. Preview only the selected Level binding.",
+    "group": 3,
+    "arguments": {
+      "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fixes": [
+        {
+          "id": "<finding.id>",
+          "tag": "Level"
+        }
+      ],
+      "preview": true
+    }
+  },
+  {
+    "name": "audit_tag_bindings",
+    "en": "Find missing bindings",
+    "bodyEN": "Separate empty bindings from undefined tags. Exclude intentional static captions from repair candidates.",
+    "group": 3,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "audit_project",
+    "en": "Audit project integrity",
+    "bodyEN": "Prioritize CRC, file, layout and reference issues. Identify the affected object for each finding.",
+    "group": 3,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "dependencies",
+    "en": "Trace tag impact",
+    "bodyEN": "Separate inbound and outbound references for tag/Level. Flag dynamic names that textual C# scanning can miss.",
+    "group": 3,
+    "arguments": {
+      "object_key": "tag/Level"
+    }
+  },
+  {
+    "name": "compare_projects",
+    "en": "Compare disk and draft",
+    "bodyEN": "Group added, removed and changed objects between the active project and its draft. This comparison uses one project.",
+    "group": 3,
+    "arguments": {}
+  },
+  {
+    "name": "check_compatibility",
+    "en": "Check version support",
+    "bodyEN": "Check file version and plan compatibility. Flag unsupported features without converting versions.",
+    "group": 3,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "backup_project",
+    "en": "Review backup coverage",
+    "bodyEN": "Explain the SHA-256 manifest backup. List external assets separately and request approval before creating files.",
+    "group": 1,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "check_scripts",
+    "en": "C# compilation diagnostics",
+    "bodyEN": "Report file, line and error details from the 19 section checks. Treat Runtime testing as a separate step.",
+    "group": 3,
+    "arguments": {
+      "project_id": "source"
+    }
+  },
+  {
+    "name": "list_skills",
+    "en": "Discover skill resources",
+    "bodyEN": "List local skills with wise:// addresses. Choose resources for screen design and verification.",
+    "group": 0,
+    "arguments": {}
+  },
+  {
+    "name": "list_tia_sessions",
+    "en": "Discover TIA sessions",
+    "bodyEN": "List open sessions by PID and project path. Wait for selection if several sessions exist.",
+    "group": 4,
+    "arguments": {}
+  },
+  {
+    "name": "read_tia_project",
+    "en": "Refresh PLC inventory",
+    "bodyEN": "Replace the sample PID and PLC name from list_tia_sessions. Refresh tag tables and DB summaries.",
+    "group": 4,
+    "arguments": {
+      "pid": 1234,
+      "plc": "PLC_1",
+      "refresh": true
+    }
+  },
+  {
+    "name": "list_tia_tags",
+    "en": "Filter PLC tags",
+    "bodyEN": "List accessible Motor tags on the selected PLC by name, address and type. Show the first 50 records.",
+    "group": 4,
+    "arguments": {
+      "plc": "PLC_1",
+      "query": "Motor",
+      "accessible_only": true,
+      "limit": 50
+    }
+  },
+  {
+    "name": "get_tia_db",
+    "en": "Inspect DB fields",
+    "bodyEN": "Replace DB_Tank with the actual block. Show accessible fields, types and available offsets. Leave unknown addresses unresolved.",
+    "group": 4,
+    "arguments": {
+      "name": "DB_Tank",
+      "accessible_only": true
+    }
+  },
+  {
+    "name": "add_image",
+    "en": "Stage an image",
+    "bodyEN": "Check the local path and name. Use PNG, JPG, BMP or SVG within 4 MB. Ask before adding to the draft.",
+    "group": 2,
+    "arguments": {
+      "name": "tank.png",
+      "source_path": "C:\\Demo\\tank.png"
+    }
+  },
+  {
+    "name": "list_networks",
+    "en": "Inspect networks",
+    "bodyEN": "Group Internal, Profinet, Modbus and OPC UA networks by protocol and endpoint. Configuration alone cannot establish live connectivity.",
+    "group": 5,
+    "arguments": {}
+  },
+  {
+    "name": "list_alarms",
+    "en": "Review alarm thresholds",
+    "bodyEN": "Show alarm tags, expressions, thresholds, priorities and messages. Flag duplicate conditions.",
+    "group": 5,
+    "arguments": {}
+  },
+  {
+    "name": "list_recipes",
+    "en": "Inspect recipe bounds",
+    "bodyEN": "Compare minimum, default and maximum values for recipe lines. Highlight out-of-range defaults.",
+    "group": 5,
+    "arguments": {}
+  },
+  {
+    "name": "get_script",
+    "en": "Read script source",
+    "bodyEN": "List TagRead and TagSet references in ReadLevel. Omit name to discover available scripts.",
+    "group": 5,
+    "arguments": {
+      "name": "ReadLevel"
+    }
+  },
+  {
+    "name": "search_docs",
+    "en": "Search offline documentation",
+    "bodyEN": "Search the local .help directory for Trend. Summarize relevant topics and report missing documentation.",
+    "group": 0,
+    "arguments": {
+      "query": "Trend",
+      "limit": 5
+    }
+  },
+  {
+    "name": "list_triggers",
+    "en": "Trace trigger actions",
+    "bodyEN": "Map each trigger to its condition and functions. Verify script names with get_script.",
+    "group": 5,
+    "arguments": {}
+  },
+  {
+    "name": "list_users",
+    "en": "Review permissions",
+    "bodyEN": "Summarize accounts by access level. Never request or display passwords.",
+    "group": 5,
+    "arguments": {}
+  },
+  {
+    "name": "select_project",
+    "en": "Select an offline target",
+    "bodyEN": "Replace the path with a test folder or .wscada file. Check pending drafts and confirm before switching.",
+    "group": 0,
+    "arguments": {
+      "path": "C:\\Demo\\DemoSCADA.wscada"
+    }
+  },
+  {
+    "name": "list_symbol_categories",
+    "en": "Discover symbol groups",
+    "bodyEN": "Sort catalog groups by symbol count. Return exact category names for list_symbols.",
+    "group": 6,
+    "arguments": {}
+  },
+  {
+    "name": "list_symbols",
+    "en": "Page through symbols",
+    "bodyEN": "Return the first 20 Blowers IDs. Increase offset by 20 for the next page.",
+    "group": 6,
+    "arguments": {
+      "category": "Blowers",
+      "limit": 20,
+      "offset": 0
+    }
+  },
+  {
+    "name": "search_symbols",
+    "en": "Find pump symbols",
+    "bodyEN": "Search using the English keyword pump. Present the first ten full IDs and wait for selection.",
+    "group": 6,
+    "arguments": {
+      "query": "pump",
+      "limit": 10
+    }
+  },
+  {
+    "name": "preview_symbol",
+    "en": "Preview a symbol",
+    "bodyEN": "Use the exact ID from search_symbols to obtain a PNG preview. Show the image without dumping Base64 into chat.",
+    "group": 6,
+    "arguments": {
+      "symbol_id": "Blowers/Blowers01_BeltDrivenBlowerWithGuard"
+    }
+  },
+  {
+    "name": "add_symbol",
+    "en": "Preview symbol placement",
+    "bodyEN": "Verify screen ID and catalog name. Check the blower rectangle against screen bounds and nearby controls.",
+    "group": 6,
+    "arguments": {
+      "screen_id": 1,
+      "name": "Blower",
+      "preview": true,
+      "symbol_id": "Blowers/Blowers01_BeltDrivenBlowerWithGuard",
+      "x": 40,
+      "y": 50,
+      "width": 140,
+      "height": 120
+    }
+  },
+  {
+    "name": "set_symbol_style",
+    "en": "Preview symbol colors",
+    "bodyEN": "Find the actual control name with get_screen. Compare inactive and active fills in #RRGGBB format.",
+    "group": 6,
+    "arguments": {
+      "screen_id": 1,
+      "name": "Blower_0",
+      "preview": true,
+      "symbol_color": "#64748B",
+      "symbol_on_color": "#16A34A"
+    }
+  },
+  {
+    "name": "bind_symbol_tag",
+    "en": "Preview a BOOL binding",
+    "bodyEN": "Verify the control name and Pump1 BOOL type. An empty symbol_tag removes a binding, so keep the value populated.",
+    "group": 6,
+    "arguments": {
+      "screen_id": 1,
+      "name": "Blower_0",
+      "preview": true,
+      "symbol_tag": "Pump1"
+    }
+  },
+  {
+    "name": "list_flows",
+    "en": "List Flow diagrams",
+    "bodyEN": "List all visual Flow diagrams with compile status, scan interval, page names and block counts.",
+    "group": 2,
+    "arguments": {}
+  },
+  {
+    "name": "get_flow",
+    "en": "Inspect a Flow diagram",
+    "bodyEN": "Read a Flow diagram by name or flow_id to review its pages, blocks, connections and parameters.",
+    "group": 2,
+    "arguments": {
+      "flow_id": 0
+    }
+  },
+  {
+    "name": "list_flow_blocks",
+    "en": "Search Flow block catalog",
+    "bodyEN": "Query the installed Wise SCADA Flow block catalog for PID or HVAC blocks with pin and setting schemas.",
+    "group": 2,
+    "arguments": {
+      "query": "PID",
+      "include_details": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Read a tag with C#",
+    "bodyEN": "Read Level with TagRead in ReadLevel. Plan a check_scripts review after preview.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "scripts": [
+          {
+            "name": "ReadLevel",
+            "source": "using System;\npublic class MainClass {\n  public void Main() {\n    object level = TagRead(\"Level\");\n  }\n}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "High level alarm",
+    "bodyEN": "Preview HighLevel when Level exceeds 85. Verify threshold and message.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "alarms": [
+          {
+            "name": "HighLevel",
+            "tag": "Level",
+            "operator": ">",
+            "threshold": 85,
+            "message": "High level"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Add a recipe line",
+    "bodyEN": "Prepare a recipe line for Level with range 0–100 and default 50.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "recipes": [
+          {
+            "name": "Fill",
+            "lines": [
+              {
+                "description": "Level",
+                "tag": "Level",
+                "minimum": 0,
+                "maximum": 100,
+                "default_value": "50"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Trigger a script with BOOL",
+    "bodyEN": "Preview a ReadLevel call on Ready. Verify script and tag names.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          },
+          {
+            "name": "Ready",
+            "type": "BOOL"
+          }
+        ],
+        "scripts": [
+          {
+            "name": "ReadLevel",
+            "source": "using System;\npublic class MainClass {\n  public void Main() {\n    object level = TagRead(\"Level\");\n  }\n}"
+          }
+        ],
+        "triggers": [
+          {
+            "name": "ReadTrigger",
+            "lines": [
+              {
+                "tag": "Ready",
+                "expression": "=",
+                "set": true,
+                "functions": [
+                  {
+                    "type": "Script",
+                    "parameters": [
+                      "ReadLevel"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Trend screen",
+    "bodyEN": "Preview a Level trend layout. Check historical storage separately.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "screens": [
+          {
+            "name": "Process",
+            "width": 800,
+            "height": 480,
+            "controls": [
+              {
+                "name": "View",
+                "x": 20,
+                "y": 30,
+                "width": 400,
+                "height": 200,
+                "kind": "Trend",
+                "tag": "Level"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "WebView2 and SVG",
+    "bodyEN": "Preview a WebView2 region with a local SVG tank. Note that the drawing is static.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "screens": [
+          {
+            "name": "Process",
+            "width": 800,
+            "height": 480,
+            "controls": [
+              {
+                "name": "View",
+                "x": 20,
+                "y": 30,
+                "width": 400,
+                "height": 200,
+                "kind": "WebView2",
+                "tags": [
+                  "Level"
+                ],
+                "html": "<html><body><svg width=\"160\" height=\"160\"><rect x=\"30\" y=\"10\" width=\"100\" height=\"140\" rx=\"16\" fill=\"#0284c7\"/></svg></body></html>"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Place an image",
+    "bodyEN": "Check PictureBox placement using tank.png previously staged via add_image.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "screens": [
+          {
+            "name": "Process",
+            "width": 800,
+            "height": 480,
+            "controls": [
+              {
+                "name": "View",
+                "x": 20,
+                "y": 30,
+                "width": 400,
+                "height": 200,
+                "kind": "PictureBox",
+                "image": "tank.png"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Screen navigation",
+    "bodyEN": "Confirm Screen exists in list_screens before previewing the button.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "initial": 42.5
+          }
+        ],
+        "screens": [
+          {
+            "name": "Process",
+            "width": 800,
+            "height": 480,
+            "controls": [
+              {
+                "name": "View",
+                "x": 20,
+                "y": 30,
+                "width": 150,
+                "height": 44,
+                "kind": "Button",
+                "navigate": "Screen",
+                "text": "Home"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Modbus TCP tag",
+    "bodyEN": "Check the type of address 40001 in the sample network. Do not connect to hardware.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "networks": [
+          {
+            "name": "ModbusPLC",
+            "protocol": "Modbus TCP",
+            "ip": "192.0.2.50",
+            "port": "502",
+            "slave_id": 1,
+            "device": "Slave1"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ModTemp",
+            "type": "INT",
+            "address": "40001",
+            "network": "ModbusPLC"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "OPC UA node",
+    "bodyEN": "Review the BOOL node path on a sample local endpoint without connecting.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "networks": [
+          {
+            "name": "OpcServer",
+            "protocol": "OPC UA Client",
+            "url": "opc.tcp://127.0.0.1:4840",
+            "device": "OpcDev"
+          }
+        ],
+        "tags": [
+          {
+            "name": "OpcFlag",
+            "type": "BOOL",
+            "address": "ns=2;s=Machine.Run",
+            "network": "OpcServer"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Profinet DB address",
+    "bodyEN": "Compare DB15.DBD0 with the TIA project. Use verified offsets only.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "DbTest",
+            "type": "REAL",
+            "address": "DB15.DBD0",
+            "network": "Profinet",
+            "device": "PLC_1",
+            "ip": "192.0.2.10"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Conditional color",
+    "bodyEN": "Change caption color using Ready. Check contrast for both states.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Ready",
+            "type": "BOOL"
+          }
+        ],
+        "screens": [
+          {
+            "name": "Process",
+            "width": 800,
+            "height": 480,
+            "controls": [
+              {
+                "name": "View",
+                "x": 20,
+                "y": 30,
+                "width": 400,
+                "height": 200,
+                "kind": "Label",
+                "text": "Ready",
+                "color_binding": {
+                  "tag": "Ready",
+                  "on": "#15803D",
+                  "off": "#B91C1C",
+                  "caption_only": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "wise-agent-operation-mode",
+    "en": "Operation mode",
+    "bodyEN": "Explain approvals and operation boundaries.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-agent-operation-mode"
+    }
+  },
+  {
+    "name": "wise-auto-scada-design",
+    "en": "Screen design guide",
+    "bodyEN": "Plan layout and tag bindings.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-auto-scada-design"
+    }
+  },
+  {
+    "name": "wise-backup-recovery",
+    "en": "Recovery guide",
+    "bodyEN": "Prepare pre-restore checks.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-backup-recovery"
+    }
+  },
+  {
+    "name": "wise-compile-repair",
+    "en": "Compilation repair",
+    "bodyEN": "Classify C# diagnostics by cause.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-compile-repair"
+    }
+  },
+  {
+    "name": "wise-dependency-analysis",
+    "en": "Dependency guide",
+    "bodyEN": "List objects affected by removing Level.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-dependency-analysis"
+    }
+  },
+  {
+    "name": "wise-project-audit",
+    "en": "Audit guide",
+    "bodyEN": "Prioritize project checks.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-project-audit"
+    }
+  },
+  {
+    "name": "wise-project-compare",
+    "en": "Difference analysis",
+    "bodyEN": "Interpret draft differences.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-project-compare"
+    }
+  },
+  {
+    "name": "wise-project-transfer",
+    "en": "Transfer guide",
+    "bodyEN": "Plan a transfer including dependencies.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-project-transfer"
+    }
+  },
+  {
+    "name": "wise-project-verification",
+    "en": "Verification guide",
+    "bodyEN": "Separate editor and Runtime checks.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-project-verification"
+    }
+  },
+  {
+    "name": "wise-version-compatibility",
+    "en": "Compatibility guide",
+    "bodyEN": "Report version compatibility risks.",
+    "group": 8,
+    "arguments": {
+      "uri": "wise://skills/wise-version-compatibility"
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Startup screen",
+    "bodyEN": "Confirm Overview appears in list_screens. Preview the startup selection.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "startup_screen": "Overview"
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "SQLite definition",
+    "bodyEN": "Check that DemoDB is unique. Preview the database definition.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "sqlite_database": "DemoDB"
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Historical data binding",
+    "bodyEN": "Verify the existing database, table and column. Stop if the table is missing. Plan a check_scripts review.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "TankTemp",
+            "type": "REAL",
+            "historicals": [
+              {
+                "database": "Database",
+                "table": "Table1",
+                "column": "_TankTemp"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "User access level",
+    "bodyEN": "Review the demonstration account level. The password is a placeholder. Never enter real credentials in chat.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "users": [
+          {
+            "name": "DemoOperator",
+            "password": "<placeholder>",
+            "level": 100
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Update tag comment",
+    "bodyEN": "Check the existing Level tag type. Preview a comment update and report unexpected differences.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "tags": [
+          {
+            "name": "Level",
+            "comment": "Tank level (%)",
+            "update": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Control removal impact",
+    "bodyEN": "Use a test copy only. Inspect get_screen and dependencies, stopping on references. Never apply the deletion.",
+    "group": 7,
+    "arguments": {
+      "preview": true,
+      "plan": {
+        "screens": [
+          {
+            "id": 1,
+            "controls": [
+              {
+                "name": "DemoLabel_0",
+                "delete": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "list_flows",
+    "en": "Find diagrams and compile status",
+    "bodyEN": "List diagrams. Pick a name and note its interval, pages and compile state before editing.",
+    "group": 9,
+    "arguments": {}
+  },
+  {
+    "name": "get_flow",
+    "en": "Inspect wiring before editing",
+    "bodyEN": "Replace DemoScale with an existing name. Map each line to its source and destination pins. Keep a copy of the full graph before replacing blocks.",
+    "group": 9,
+    "arguments": {
+      "name": "DemoScale"
+    }
+  },
+  {
+    "name": "list_flow_blocks",
+    "en": "Check timer pins",
+    "bodyEN": "Look up TON. Identify IN, preset PT, output Q and elapsed time ET in the installed version.",
+    "group": 9,
+    "arguments": {
+      "query": "TON",
+      "include_details": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Create a scaling diagram",
+    "bodyEN": "Preview DemoScale at 500 ms. Multiply 12 by 2 and explain the expected result of 24. Use a unique name.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoScale",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": "Multiply",
+                "in": [
+                  "12",
+                  "2"
+                ],
+                "count": 2
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Edit the scan interval",
+    "bodyEN": "Use an existing diagram name. Preview a 250 ms interval with update=true. Omit blocks, lines and pages to preserve the graph. A preview alone does not create DemoScale.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoScale",
+            "interval": 250,
+            "update": true
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Connect two arithmetic blocks",
+    "bodyEN": "Feed Multiply output 0 to Add input 0. The empty input receives the line. Check that 12 × 2 + 3 gives 27.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoWire",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": "Multiply",
+                "in": [
+                  "12",
+                  "2"
+                ],
+                "count": 2
+              },
+              {
+                "id": 2,
+                "name": "Add",
+                "in": [
+                  "",
+                  "3"
+                ],
+                "count": 2
+              }
+            ],
+            "lines": [
+              {
+                "from": 1,
+                "out": 0,
+                "to": 2,
+                "in": 0
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "PID with simulated values",
+    "bodyEN": "Compare PV 18 with SP 22. Inspect CV limits 0 to 100 with integral and derivative disabled. These example gains are for simulation only.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoPID",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": "PID",
+                "in": [
+                  "18",
+                  "22"
+                ],
+                "set": {
+                  "Kp": "2",
+                  "Ti": "0",
+                  "Td": "0",
+                  "Low": "0",
+                  "High": "100"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Motor request and permission",
+    "bodyEN": "Simulate request AND permission. With permission false the result is false. Compare both inputs true. Do not connect the output to equipment.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoMotor",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": "AND",
+                "in": [
+                  "true",
+                  "false"
+                ],
+                "count": 2
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Pump demand above a threshold",
+    "bodyEN": "Compare a simulated level of 85 with 80. Combine the result with a permission bit. Repeat at 75 and compare the demand signals without writing tags.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoPump",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": ">",
+                "in": [
+                  "85",
+                  "80"
+                ]
+              },
+              {
+                "id": 2,
+                "name": "AND",
+                "in": [
+                  "",
+                  "true"
+                ],
+                "count": 2
+              }
+            ],
+            "lines": [
+              {
+                "from": 1,
+                "out": 0,
+                "to": 2,
+                "in": 0
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Delay a logic signal with TON",
+    "bodyEN": "Feed AND into TON. Q becomes true after IN remains true for 3000 ms. Explain what happens if permission drops early.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoDelay",
+            "interval": 500,
+            "blocks": [
+              {
+                "id": 1,
+                "name": "AND",
+                "in": [
+                  "true",
+                  "true"
+                ],
+                "count": 2
+              },
+              {
+                "id": 2,
+                "name": "TON",
+                "in": [
+                  "",
+                  "3000"
+                ]
+              }
+            ],
+            "lines": [
+              {
+                "from": 1,
+                "out": 0,
+                "to": 2,
+                "in": 0
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "build_project",
+    "en": "Separate logic across two pages",
+    "bodyEN": "Place scaling on page 0 and timing on page 1. Verify both page names and block assignments. The pages use independent inputs.",
+    "group": 9,
+    "arguments": {
+      "plan": {
+        "flows": [
+          {
+            "name": "DemoPages",
+            "interval": 500,
+            "pages": [
+              {
+                "name": "Scaling"
+              },
+              {
+                "name": "Timing"
+              }
+            ],
+            "blocks": [
+              {
+                "id": 1,
+                "name": "Multiply",
+                "in": [
+                  "12",
+                  "2"
+                ],
+                "count": 2,
+                "page": 0
+              },
+              {
+                "id": 2,
+                "name": "TON",
+                "in": [
+                  "true",
+                  "3000"
+                ],
+                "page": 1
+              }
+            ]
+          }
+        ]
+      },
+      "preview": true
+    }
+  },
+  {
+    "name": "check_scripts",
+    "en": "Diagnose Flow compilation errors",
+    "bodyEN": "Inspect wise_compile.sections.Flows. For each error check block IDs, pin types and empty inputs without lines against the catalog. Report proposed fixes without applying them. Compilation does not test Runtime.",
+    "group": 9,
+    "arguments": {
+      "project_id": "source"
+    }
+  }
+]

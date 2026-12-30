@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Floating Dock • Simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030b14;color:#dfebfa;font:12px Consolas,monospace;overflow:hidden}main{width:1280px;height:720px;transform-origin:top left;position:absolute;background:radial-gradient(ellipse at 50% 18%,#0a2036,transparent 63%)}
+canvas{position:absolute}aside{position:absolute;right:0;top:94px;width:194px;height:626px;background:#06101a;padding:6px;border-left:1px solid #233245}
+section{padding:7px;border:1px solid #1e3141;background:#0a1723;border-radius:8px;margin-bottom:6px}b{display:block;margin-bottom:5px;font-size:11px}
+div{display:grid;gap:4px;grid-template-columns:1fr 1fr}button,input{font:inherit;font-size:11px;color:inherit;background:#112940;border:1px solid #294764;border-radius:5px;padding:4px;min-width:0}button{cursor:pointer}button:hover,button.active{background:#1b7259;border-color:#38be9d}button:focus-visible,input:focus{outline:1px solid #6cebd4}
+input{background:#030d18;width:100%}label{display:grid;grid-template-columns:48px 1fr 28px;align-items:center;font-size:10px;height:20px}input[type=range]{accent-color:#218fd1;margin:0;padding:0}output{text-align:right}small{color:#8ba5ba;display:block;text-align:center;letter-spacing:1px}
+</style>
+<main><canvas width="1280" height="720"></canvas><aside>
+<section><b>LEVEL INPUT · m</b><div id="levels" style="grid-template-columns:24px 1fr 1fr;align-items:center"><span></span><span style="color:#69dfc6">STBD</span><span style="color:#ffc457">PORT</span></div></section>
+<section><b>QUICK SCENARIOS</b><div id="modes"></div></section>
+<section id="amp"><b>AMPLITUDE SETTINGS</b></section><section id="speed"><b>AUTOMATIC SIMULATION</b></section>
+<small>FLOATING DOCK · DEMO</small></aside></main>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),c=$('canvas').getContext('2d');
+onresize=()=>{let k=Math.min(innerWidth/1280,innerHeight/720);main.style.transform='scale('+k+')';main.style.left=(innerWidth-1280*k)/2+'px';main.style.top=(innerHeight-720*k)/2+'px'};onresize();
+const stations=['F1','F2','MID','A2','A1'],green='#6de7cc',gold='#ffc452',white='#e0f1ff',red='#fa846e';
+const fmt=(v,n=2)=>v.toFixed(n).replace('.',','),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+let mode=8,t=0,last=0,values=[9.92,10.48,9.85,10.41,9.67,10.45,9.43,10.42,9.29,10.30];
+let fields=values.map((v,i)=>{
+ if(i%2===0)$('#levels').insertAdjacentHTML('beforeend','<span>'+stations[i/2]+'</span>');
+ let e=document.createElement('input');e.value=fmt(v);e.inputMode='decimal';e.ariaLabel=stations[i>>1]+(i%2?' PORT':' STBD');
+ e.onfocus=()=>{choose(-1);e.select()};
+ e.oninput=()=>{let n=Number(e.value.replace(',','.'));if(n>=5&&n<=15)values[i]=n};
+ e.onblur=()=>e.value=fmt(values[i]);e.onkeydown=a=>{if(a.key==='Enter')e.blur()};
+ $('#levels').append(e);return e
+});
+const sliders=['HOG/SAG','TRIM','HEEL','TWIST','Speed','Intensity'].map((s,i)=>{
+ let l=document.createElement('label');l.innerHTML=s+'<input type="range" min="'+(i===4?.1:0)+'" max="'+(i===4?3:2)+'" step=".05" value="'+(i===4?1.2:1)+'"><output></output>';
+ $(i<4?'#amp':'#speed').append(l);let e=l.querySelector('input');e.oninput=()=>l.lastChild.textContent=fmt(+e.value);e.oninput();return e
+});
+let buttons=['HOG','SAG','BOW DOWN','STERN DOWN','PORT DOWN','STBD DOWN','TWIST +','TWIST −','CONTINUOUS SIMULATION','RESET'].map((s,i)=>{
+ let b=document.createElement('button');b.textContent=s;if(i>=8)b.style.gridColumn='1/3';b.onclick=()=>choose(i===8&&mode===8?-1:i);$('#modes').append(b);return b
+});
+function choose(i){mode=i;buttons.forEach((b,j)=>b.classList.toggle('active',i===j));
+ if(i===9){values.fill(10);t=0;sliders.forEach((e,j)=>{e.value=j===4?1.2:1;e.oninput()})}
+ if(i!==-1)fields.forEach((e,j)=>e.value=fmt(values[j]))
+}
+choose(8);
+function simulate(dt){
+ if(mode<0||mode===9)return;
+ let [bend,trim,heel,twist,rate,gain]=sliders.map(e=>+e.value);
+ let v=[0,0,0,0];
+ if(mode===8){t+=dt*rate;v=[Math.sin(t*.91-.16),Math.sin(t*1.24+.49),Math.cos(t*.79),Math.sin(t*1.41+.35)].map(x=>x*gain)}
+ else v[mode>>1]=mode%2?-1:1;
+ values.forEach((old,i)=>{let x=(Math.floor(i/2)-2)/2,y=i%2?1:-1;
+ let z=10-.47*bend*v[0]*(1-x*x)-.68*trim*v[1]*x+.39*heel*v[2]*y+.35*twist*v[3]*x*y;
+ values[i]=old+(z-old)*(1-Math.exp(-dt*6));fields[i].value=fmt(values[i])})
+}
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function text(s,x,y,color=white,size=11,align='left'){c.fillStyle=color;c.font='bold '+size+'px Consolas,monospace';c.textAlign=align;c.fillText(s,x,y)}
+function line(points,color,width=1,fill){
+ c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(fill){c.closePath();c.fillStyle=fill;c.fill()}c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function draw(){
+ c.clearRect(0,0,1280,720);rect(0,0,1280,94,'#030a12');
+ let st=values.filter((_,i)=>!(i%2)),pt=values.filter((_,i)=>i%2),mid=st.map((x,i)=>(x+pt[i])/2);
+ let diff=(a,i)=>100*(a[i]-a[0]-(a[4]-a[0])*i/4);
+ let trim=mid[0]-mid[4],heel=avg(st)-avg(pt),bend=diff(mid,2);
+ stations.forEach((s,i)=>{let x=202*i;rect(x+201,0,1,94,'#162333');
+ [mid,pt,st].forEach((a,j)=>text(['GEN  ','PORT ','STBD '][j]+fmt(diff(a,i),1)+' cm',x+8,16+14*j,[white,gold,green][j]));
+ text(['FORE-1','FORE-2','MID','AFT-2','AFT-1'][i],x+101,87,white,11,'center')});
+ text(Math.abs(bend)<.05?'EVEN':bend>0?'SAG':'HOG',1018,17,red);
+ [mid,pt,st].forEach((a,j)=>text(['GEN  ','PORT ','STBD '][j]+fmt(diff(a,2),1)+' cm',1018,43+j*18,[white,gold,green][j]));
+ text('ATTITUDE',1132,15);
+ [trim*100,heel*100,bend,Math.atan(trim/86)*180/Math.PI,Math.atan(heel/34)*180/Math.PI].forEach((v,i)=>text(['TRIM  ','HEEL  ','BEND  ','PITCH ','ROLL  '][i]+fmt(v,i<3?1:2)+(i<3?' cm':' deg'),1132,28+12*i,[gold,green,white,white,white][i]));
+ text((Math.abs(trim)<.005?'EVEN':trim>0?'BOW DOWN':'STERN DOWN')+' | '+(Math.abs(heel)<.005?'EVEN':heel>0?'STBD DOWN':'PORT DOWN'),1132,89,white,10);
+ let xs=[-46,0,190,380,570,760,806];
+ function path(a,offset,y){return xs.map((x,i)=>[82+offset+x,y-x*.019+Math.min(76,65/Math.max(...values.map(v=>Math.abs(v-10))))*(a[Math.max(0,Math.min(4,i-1))]-10)])}
+ let rear=path(st,116,504),front=path(pt,0,642),center=path(mid,58,573);
+ let up=p=>[p[0],p[1]-154],rev=a=>a.slice().reverse();
+ let face=p=>line(p,'#91beec36',1,'#7099ce28');
+ face([...rear,...rev(rear.map(up))]);
+ for(let i=0;i<7;i++){
+ let a=front[i],b=rear[i];face([a,b,up(b),up(a)]);
+ if(i<6)face([up(a),up(b),up(rear[i+1]),up(front[i+1])])
+ }
+ line([[20,608],[880,592],[1020,414],[165,431]],'#649ad184',1,'#477bd053');
+ face([...front,...rev(front.map(up))]);
+ [rear,center,front].forEach((p,j)=>{let col=[green,red,gold][j];c.shadowColor=col;c.shadowBlur=5;line(p,col,2);c.shadowBlur=0;
+ p.forEach(([x,y])=>{c.beginPath();c.arc(x,y,3,0,7);c.fillStyle=col;c.fill();c.strokeStyle=white;c.stroke()})});
+ text('STBD',rear[6][0]-5,rear[6][1]-7,green);text('PORT',front[6][0]+10,front[6][1]+4,gold);
+ [st,pt].forEach((a,j)=>a.forEach((v,i)=>{
+ let x=(j?65:214)+190*i,y=Math.max(j?390:130,Math.min(j?550:290,(j?470:150)+i*16+(v-10)*30)),col=j?gold:green;
+ line([[x,y+82],(j?front:rear)[i+1]],'#b6dcff18');
+ rect(x-7,y,14,82,col+'88');rect(x-6,y+1,12,80,'#07101de8');let h=Math.max(1,Math.min(79,36+(v-10)*15));rect(x-5,y+81-h,10,h,col+'cc');
+ text(fmt(v),x,j?y+94:y-5,white,11,'center');text(stations[i],x,y+(j?107:95),white,11,'center')
+ }));
+ rect(944,600,132,22,'#101f30');text(fmt(avg(values))+' m MEAN LEVEL',952,615);
+}
+function frame(ms){let dt=Math.min(.05,(ms-last)/1000);if(dt>.025){last=ms;simulate(dt);draw()}requestAnimationFrame(frame)}
+draw();requestAnimationFrame(frame);
+</script></html>

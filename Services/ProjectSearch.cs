@@ -36,12 +36,12 @@ internal sealed partial class Project
                 foreach(var c in page.Controls)c.Write(w);
             });
             node=page.Name;name="";
-            Add("Sayfa",node);Add("Script",page.Fields[3]);
+            Add(UiText("Page"),node);Add("Script",page.Fields[3]);
             foreach(var c in new[]{page}.Concat(page.Controls))
             {
                 bool control=c!=page;
                 name=control?c.Name:"";
-                if(control){Add("Nesne",name);Add("Açıklama",c.Fields[3],v=>c.Fields[3]=v);}
+                if(control){Add(UiText("Control"),name);Add(UiText("Description"),c.Fields[3],v=>c.Fields[3]=v);}
                 var props=(JObject)c.View()["properties"];
                 foreach(var prop in props.Properties())
                 {
@@ -51,7 +51,7 @@ internal sealed partial class Project
                         foreach(var member in symbol.Properties()){
                             if(member.Name=="symbol_tag")
                                 Add(member.Name,(string)member.Value,v=>{
-                                    Require(tags.TryGetValue(v,out var kind)&&kind=="BOOL","Sembol için BOOL tag gerekli.");
+                                    Require(tags.TryGetValue(v,out var kind)&&kind=="BOOL",UiText("Symbol requires a BOOL tag."));
                                     ApplySymbol(c,new JObject{{"symbol_tag",v}},tags);
                                 });
                             else if(member.Value is JValue)Add(member.Name,(string)member.Value);
@@ -66,7 +66,7 @@ internal sealed partial class Project
                             set=v=>c.Props[key]=Text(v);
                         if(control&&key=="WiseProperties_Tag"&&Accepts("Tag",c.Fields[2])&&c.Fields[2]!="Symbol")
                             set=v=>{
-                                Require(tags.TryGetValue(v,out var kind)&&Fits(c.Fields[2],kind),page.Name+" / "+c.Name+" · Uyumsuz veya tanımsız tag "+v);
+                                Require(tags.TryGetValue(v,out var kind)&&Fits(c.Fields[2],kind),page.Name+" / "+c.Name+UiText(" · Incompatible or undefined tag ")+v);
                                 c.Props[key]=Text(v);
                             };
                     }
@@ -78,7 +78,7 @@ internal sealed partial class Project
         foreach(int id in Ids("Script"))
         {
             var m=ReadScript(id);node=m.Symbol;save=()=>WriteScript(id,m);
-            Add("Script",node);Add("Kod",m.Code,v=>m.Code=v);Add("Açıklama",m.Comment,v=>m.Comment=v);
+            Add("Script",node);Add(UiText("Code"),m.Code,v=>m.Code=v);Add(UiText("Description"),m.Comment,v=>m.Comment=v);
         }
         foreach(int id in Ids("Network"))
         {
@@ -101,29 +101,29 @@ internal sealed partial class Project
                         Add(key,value,system?null:update);
                     }
                     TagField("Symbol",name,v=>{
-                        Require(!string.IsNullOrWhiteSpace(v)&&v==v.Trim()&&!v.Any(char.IsControl)&&!v.Contains("/"),"Geçersiz tag adı: "+v);
+                        Require(!string.IsNullOrWhiteSpace(v)&&v==v.Trim()&&!v.Any(char.IsControl)&&!v.Contains("/"),UiText("Invalid tag name: ")+v);
                         tag.Symbol=v;
                     });
-                    if(external)TagField("Adres",tag.Address,v=>{
-                        Require(!string.IsNullOrWhiteSpace(v)&&(!profinet||PlcAddressRx.IsMatch(v)),tag.Symbol+" · Geçersiz adres: "+v);
+                    if(external)TagField(UiText("Address"),tag.Address,v=>{
+                        Require(!string.IsNullOrWhiteSpace(v)&&(!profinet||PlcAddressRx.IsMatch(v)),tag.Symbol+UiText(" · Invalid address: ")+v);
                         tag.Address=v;
                     });
-                    TagField("Tip",tag.Type,v=>{tag.Type=v.ToUpperInvariant();typeChanged=tag.Type!=oldType;});
+                    TagField(UiText("Type"),tag.Type,v=>{tag.Type=v.ToUpperInvariant();typeChanged=tag.Type!=oldType;});
                     TagField("Length",tag.Length.ToString(Inv),v=>{
-                        Require(ushort.TryParse(v,NumberStyles.None,Inv,out var size),tag.Symbol+" · Geçersiz uzunluk.");
+                        Require(ushort.TryParse(v,NumberStyles.None,Inv,out var size),tag.Symbol+UiText(" · Invalid length."));
                         tag.Length=size;lengthChanged=true;
                     });
                     TagField("Value",tag.Value,v=>{tag.Value=v;valueChanged=true;});
                     TagField("Deadband",tag.Deadband,v=>{
-                        Require(v==""||Number(v)>=0,tag.Symbol+" · Deadband negatif olamaz.");
+                        Require(v==""||Number(v)>=0,tag.Symbol+UiText(" · Deadband cannot be negative."));
                         tag.Deadband=v;
                     });
                     if(external)TagField("Write",tag.Write,v=>tag.Write=v);
                     if(net.Protocol.IndexOf("Omron",StringComparison.OrdinalIgnoreCase)>=0)
                         TagField("OmronValue",tag.OmronValue.ToString(Inv),v=>{
-                            Require(ushort.TryParse(v,out var n),"Geçersiz Omron değeri.");tag.OmronValue=n;
+                            Require(ushort.TryParse(v,out var n),UiText("Invalid Omron value."));tag.OmronValue=n;
                         });
-                    TagField("Açıklama",tag.Comment,v=>tag.Comment=v);
+                    TagField(UiText("Description"),tag.Comment,v=>tag.Comment=v);
                     if(!string.IsNullOrWhiteSpace(tag.Historicals))
                     {
                         var history=JArray.Parse(tag.Historicals);
@@ -132,7 +132,7 @@ internal sealed partial class Project
                             var record=history[h];
                             foreach(var k in new[]{"Database","Table","Column"})
                                 if(record[k]!=null)TagField($"Historicals[{h}].{k}",(string)record[k],v=>{
-                                    Require(!string.IsNullOrWhiteSpace(v),"Geçmiş kaydı boş olamaz.");
+                                    Require(!string.IsNullOrWhiteSpace(v),UiText("History entry cannot be empty."));
                                     record[k]=v;tag.Historicals=Json(history);
                                 });
                         }
@@ -141,20 +141,20 @@ internal sealed partial class Project
                         if(!typeChanged&&!lengthChanged&&!valueChanged)return;
                         if(tag.Type=="STRING")
                         {
-                            Require(tag.Length>0&&tag.Length>=tag.Value.Length,tag.Symbol+" · STRING uzunluğu değeri karşılamalı.");
+                            Require(tag.Length>0&&tag.Length>=tag.Value.Length,tag.Symbol+UiText(" · STRING length must accommodate its value."));
                             return;
                         }
                         if(typeChanged||lengthChanged)
                         {
                             var expected=FormatTagValue(new JObject{{"type",tag.Type}}).size;
-                            Require(tag.Length==expected,$"{tag.Symbol} · {tag.Type} için Length {expected} olmalı.");
+                            Require(tag.Length==expected,UiText("{0} · Length must be {2} for {1}.", tag.Symbol, tag.Type, expected));
                         }
                         if(typeChanged||valueChanged)
                         {
                             JToken initial;
                             if(tag.Type=="BOOL"&&bool.TryParse(tag.Value,out var flag))initial=flag;
                             else{
-                                Require(double.TryParse(tag.Value.Replace(',','.'),NumberStyles.Float,Inv,out var n),tag.Symbol+" · Geçersiz değer.");
+                                Require(double.TryParse(tag.Value.Replace(',','.'),NumberStyles.Float,Inv,out var n),tag.Symbol+UiText(" · Invalid value."));
                                 initial=n;
                             }
                             FormatTagValue(new JObject{{"type",tag.Type},{"initial",initial}});
@@ -169,7 +169,7 @@ internal sealed partial class Project
             branch=title;node=symbol;
             var lines=JArray.Parse(string.IsNullOrWhiteSpace(json)?"[]":json);
             save=()=>{if(lines.Count>0)store(lines.ToString(Formatting.None));write();};
-            Add("Ad",node);Add("Açıklama",comment,change);
+            Add("Ad",node);Add(UiText("Description"),comment,change);
             foreach(var v in lines.Descendants().OfType<JValue>())
             {
                 Action<string> set=null;
@@ -188,14 +188,14 @@ internal sealed partial class Project
     }
     internal void ApplySearch(JObject plan)
     {
-        Require(Revision(Data)==(string)plan["fingerprint"],"Proje değişti. Görünümü yenileyin.");
+        Require(Revision(Data)==(string)plan["fingerprint"],UiText("Project changed. Refresh the view."));
         var fields=SearchFields();
         var writes=new HashSet<Action>();
         foreach(var update in plan.Rows("replacements"))
         {
             var f=fields[(int)update["id"]];
             Require(f.Set!=null&&f.Value==(string)update["old"]&&f.Key==(string)update["key"]&&
-                f.Node==(string)update["node"]&&f.Name==(string)update["name"]&&f.Branch==(string)update["branch"],"Eşleşme değişti.");
+                f.Node==(string)update["node"]&&f.Name==(string)update["name"]&&f.Branch==(string)update["branch"],UiText("Match changed."));
             f.Set((string)update["value"]);writes.Add(f.Save);
         }
         foreach(var write in writes)write();
